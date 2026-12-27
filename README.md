@@ -1,19 +1,52 @@
-<p align="center">
-  <img src="resources/branding/stagewizard-icon-512.png" alt="Stage Wizard projector control software logo" width="140" />
+<div align="center">
+
+**[🇬🇧 English](README.md)** · **[🇮🇷 فارسی](README.fa.md)**
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f766e,100:134e4a&height=180&section=header&text=Stage%20Wizard&fontSize=60&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Projector%20control%20for%20live%20events&descAlignY=58&descSize=18" alt="Stage Wizard projector control software for live events" width="100%" />
+
+<img src="resources/branding/stagewizard-icon-512.png" alt="Stage Wizard logo, dual display presentation and second screen presenter software" width="130" />
+
+### Projector control software for live events
+
+**Run the show from your laptop while the audience only sees what you send to the projector.**
+
+<a href="https://readme-typing-svg.demolab.com"><img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=20&duration=2600&pause=900&color=14B8A6&center=true&vCenter=true&width=720&lines=Your+laptop+stays+yours.;The+audience+sees+only+the+show.;Go+Live+with+one+key." alt="Hide your desktop from the projector, dual display presentation software" /></a>
+
+<p>
+  <a href="https://github.com/arashtabaa/StageWizard/releases/latest"><img alt="Download Stage Wizard latest release for Windows" src="https://img.shields.io/github/v/release/arashtabaa/StageWizard?style=for-the-badge&label=Download&color=0e7490" /></a>
+  <a href="https://github.com/arashtabaa/StageWizard/releases"><img alt="Stage Wizard total downloads" src="https://img.shields.io/github/downloads/arashtabaa/StageWizard/total?style=for-the-badge&color=0f766e" /></a>
+  <a href="https://github.com/arashtabaa/StageWizard/stargazers"><img alt="Stage Wizard GitHub stars" src="https://img.shields.io/github/stars/arashtabaa/StageWizard?style=for-the-badge&color=d4a017" /></a>
+  <img alt="MIT license" src="https://img.shields.io/github/license/arashtabaa/StageWizard?style=for-the-badge" />
+  <img alt="Last commit" src="https://img.shields.io/github/last-commit/arashtabaa/StageWizard?style=for-the-badge&color=334155" />
+</p>
+<p>
+  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white" />
+  <img alt="Electron" src="https://img.shields.io/badge/Electron-33-47848F?style=for-the-badge&logo=electron&logoColor=white" />
+  <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
+  <img alt="Persian and English bilingual RTL interface" src="https://img.shields.io/badge/Persian%20%2B%20English-RTL-16a34a?style=for-the-badge" />
 </p>
 
-<h1 align="center">Stage Wizard</h1>
+**[⬇ Download the portable Windows version](https://github.com/arashtabaa/StageWizard/releases/latest)** · one exe, no installation, no admin rights, fully offline
 
-<p align="center"><strong>Projector control software for live events: run the show from your laptop while the audience only sees what you send to the projector.</strong></p>
-<p align="center"><strong>نرم افزار کنترل پروژکتور برای مراسم زنده: برنامه را از لپ تاپ خودتان اجرا کنید و حاضران فقط همان چیزی را روی پرده ببینند که شما میفرستید.</strong></p>
+</div>
 
-<p align="center">
-  <a href="https://github.com/arashtabaa/StageWizard/releases/latest"><img alt="Download Stage Wizard for Windows" src="https://img.shields.io/github/v/release/arashtabaa/StageWizard?label=Download%20for%20Windows&color=0e7490" /></a>
-  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" />
-  <img alt="Persian and English bilingual RTL" src="https://img.shields.io/badge/Persian%20%2B%20English-RTL-16a34a" />
-  <img alt="MIT license" src="https://img.shields.io/badge/License-MIT-yellow" />
-  <img alt="Electron React TypeScript" src="https://img.shields.io/badge/Electron-React%20%2B%20TypeScript-47848F" />
-</p>
+---
+
+## 📑 Contents
+
+- [The problem](#the-problem-everyone-with-a-projector-knows)
+- [Screenshots](#screenshots)
+- [Download](#download)
+- [Features](#features)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Who is it for?](#who-is-it-for)
+- [FAQ](#faq)
+- [Before the event checklist](#before-the-event-checklist)
+- [Build from source](#build-from-source)
+- [Star history](#star-history)
+
+---
 
 ## The problem everyone with a projector knows
 
@@ -21,103 +54,152 @@ You connect your laptop to the projector at a ceremony, a class, a conference or
 
 **Stage Wizard fixes exactly this.** It is dual display presentation software with two windows:
 
-- **Operator window (Stage Core)** on your laptop: your cue list, private preview, background music deck and live controls. Only you see it, so you can keep working, searching and preparing while the program runs.
-- **Audience output window** on the projector: frameless, fullscreen, always black between cues. The audience sees only the slide, video, image or text you send live. Never your desktop, never a file dialog, never your notifications.
+| 🖥 Operator window (Stage Core) | 📽 Audience output window |
+| :--- | :--- |
+| On your laptop, only you see it | On the projector, frameless and fullscreen |
+| Cue list, private preview, music deck, live controls | Always black between cues, never your desktop |
+| Keep working, searching and preparing during the show | Shows only the slide, video, image or text you send live |
 
 Prepare the next cue in private, preview it, then press **Go Live (F5)**. Freeze the projector image instantly with **Output Hold (F8)** while you fix something backstage, or black it out with **Blackout (F9)** without stopping the music.
 
-## مشکلی که همه با پروژکتور دارند
+<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
-لپ تاپ را در مراسم، کلاس، همایش یا شب شعر به پروژکتور وصل میکنید و حالا همه سالن دسکتاپ شما را میبینند. پنجره انتخاب فایل، اعلان ها، ویرایش های نیمه کاره و پوشه ای که دنبال ویدیوی بعدی در آن میگردید. نمیتوانید چیزی را خصوصی آماده کنید و یک کلیک اشتباه، دسکتاپ شما را روی پرده بزرگ می اندازد.
+## Screenshots
 
-**استیج ویزارد دقیقاً برای همین ساخته شده است.** نرم افزار کنترل پروژکتور و مدیریت مراسم با دو پنجره جدا:
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/stage-wizard-cue-groups.png" alt="Stage Wizard live event cue software operator window with grouped cues for a ceremony, dual display projector control" width="100%" />
+      <br /><sub><b>Grouped ceremony cues</b> with private preview and live controls</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/stage-wizard-persian-rtl-operator.png" alt="Stage Wizard Persian RTL interface, bilingual projector control software for ceremonies and conferences" width="100%" />
+      <br /><sub><b>Full Persian RTL interface</b>, instant language switch</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="docs/screenshots/stage-wizard-operator-dark.png" alt="Stage Wizard second screen presenter software, private operator preview and clean audience output on the projector" width="72%" />
+      <br /><sub><b>Operator window</b>: your desktop stays yours, the projector stays clean</sub>
+    </td>
+  </tr>
+</table>
 
-- **پنجره اپراتور (استیج کور)** روی لپ تاپ شما: لیست کیوها، پیش نمایش خصوصی، پخش موسیقی پس زمینه و کنترل های زنده. فقط خودتان آن را میبینید، پس همزمان با اجرای برنامه میتوانید کار کنید، جستجو کنید و بخش بعدی را آماده کنید.
-- **پنجره خروجی حاضران** روی پروژکتور: تمام صفحه و بدون کادر، بین کیوها همیشه مشکی. حاضران فقط اسلاید، ویدیو، عکس یا متنی را میبینند که شما زنده میفرستید. هرگز دسکتاپ، پنجره فایل یا اعلان های شما را نمیبینند.
+<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
-کیوی بعدی را خصوصی آماده و پیش نمایش کنید، بعد **ارسال به خروجی (F5)** را بزنید. با **هلد خروجی (F8)** تصویر پرده را فوری فریز کنید تا پشت صحنه چیزی را اصلاح کنید، یا با **خاموشی خروجی (F9)** پرده را سیاه کنید بدون اینکه موسیقی قطع شود.
+## Download
 
-## Screenshots | تصاویر برنامه
+<div align="center">
 
-![Stage Wizard live event cue software operator window with grouped cues for a ceremony, dual display projector control](docs/screenshots/stage-wizard-cue-groups.png)
+### [⬇ Download Stage Wizard for Windows](https://github.com/arashtabaa/StageWizard/releases/latest)
 
-![Stage Wizard Persian RTL interface, نرم افزار کنترل پروژکتور فارسی با رابط راست به چپ برای مدیریت مراسم و همایش](docs/screenshots/stage-wizard-persian-rtl-operator.png)
+One portable exe file. No installation, no admin rights, no account, works fully offline, runs from a USB stick.
 
-![Stage Wizard second screen presenter software, private operator preview and clean audience output on the projector](docs/screenshots/stage-wizard-operator-dark.png)
+</div>
 
-## Download | دانلود
+<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
-**[Download the latest portable Windows version](https://github.com/arashtabaa/StageWizard/releases/latest)** - one exe file, no installation, no admin rights, works fully offline.
+## Features
 
-**[دانلود آخرین نسخه پرتابل ویندوز](https://github.com/arashtabaa/StageWizard/releases/latest)** - یک فایل exe، بدون نصب، بدون دسترسی ادمین، کاملاً آفلاین.
+| | Feature | What it does |
+| :---: | :--- | :--- |
+| 🙈 | **Hide your desktop from the projector** | Second screen presenter output that only shows the cue you send live |
+| 🎬 | **Live event cue software** | Image, video, text and audio cues with groups, drag and drop, batch rename and search |
+| 👀 | **Private preview** | Check the next slide or video on your laptop before the audience sees it |
+| 🔴 | **Go Live safety** | One deliberate key press (F5) takes the staged cue on air, no accidental jumps |
+| ⏸ | **Output Hold (F8) and Blackout (F9)** | Freeze or black out the projector instantly, music keeps playing |
+| 🎵 | **Background music deck** | Playlist with fade in and fade out, independent from visual cues |
+| ⏱ | **Auto-sequence** | Timed slides with countdown, follow actions and loop |
+| 🧪 | **Test Center** | Projector calibration patterns, aspect ratio and motion tests, safe left/right audio test, guided preflight checklist |
+| 📦 | **Portable project archive** | Export the whole show with its media as one zip, open it on another laptop |
+| 🌐 | **Bilingual Persian and English** | Instant switch with full RTL layout, no restart |
+| 🔌 | **Offline and standalone** | No account, no cloud, no internet needed at the venue |
 
-## Features | امکانات
+<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
-- **Hide your desktop from the projector**: second screen presenter output that only shows the cue you send live
-- **Live event cue software**: image, video, text and audio cues with groups, drag and drop, batch rename and search
-- **Private preview**: check the next slide or video on your laptop before the audience sees it
-- **Go Live safety**: one deliberate key press (F5) takes the staged cue on air, no accidental jumps
-- **Output Hold (F8) and Blackout (F9)**: freeze or black out the projector instantly, music keeps playing
-- **Background music deck**: playlist with fade in and fade out, independent from visual cues
-- **Auto-sequence**: timed slides with countdown, follow actions and loop
-- **Test Center**: projector calibration patterns, aspect ratio and motion tests, safe left/right audio test, guided preflight checklist
-- **Portable project archive**: export the whole show with its media as one zip, open it on another laptop
-- **Bilingual Persian and English**: instant switch with full RTL layout, no restart
-- **Offline and standalone**: no account, no cloud, no internet needed at the venue
+## Keyboard shortcuts
 
-- **پخش روی پروژکتور بدون نمایش دسکتاپ**: خروجی نمایشگر دوم فقط کیویی را نشان میدهد که شما زنده میفرستید
-- **مدیریت کیوهای مراسم**: کیوی عکس، ویدیو، متن و صدا با گروه بندی، کشیدن و رها کردن، تغییر نام دسته ای و جستجو
-- **پیش نمایش خصوصی**: اسلاید یا ویدیوی بعدی را قبل از حاضران روی لپ تاپ خودتان ببینید
-- **ایمنی اجرای زنده**: با یک کلید (F5) کیوی آماده روی آنتن میرود، بدون پرش اتفاقی
-- **هلد خروجی (F8) و خاموشی (F9)**: فریز یا سیاه کردن فوری پرده، بدون قطع موسیقی
-- **پخش موسیقی پس زمینه**: لیست پخش با محو تدریجی صدا، مستقل از کیوهای تصویری
-- **اجرای خودکار**: اسلاید زمان بندی شده با شمارش معکوس و تکرار
-- **مرکز تست**: الگوهای کالیبراسیون پروژکتور، تست نسبت تصویر و حرکت، تست ایمن صدای چپ و راست، چک لیست پیش از اجرا
-- **بسته پرتابل پروژه**: خروجی کل برنامه با رسانه ها در یک فایل زیپ برای انتقال به لپ تاپ دیگر
-- **دوزبانه فارسی و انگلیسی**: تغییر آنی زبان با چیدمان راست به چپ کامل، بدون راه اندازی مجدد
-- **آفلاین و مستقل**: بدون حساب کاربری، بدون ابر، بدون نیاز به اینترنت در سالن
+| Key | Action |
+| :--- | :--- |
+| **F5** | Go Live with the selected cue |
+| **F6** | Previous cue |
+| **F7** | Next cue |
+| **F8** | Output Hold, freeze the projector image |
+| **F9** | Blackout, black or restore the projector |
+| **Space** | Play or pause the active video |
 
-## Who is it for? | برای چه کسانی است؟
+<p align="right"><a href="#-contents">⬆ Back to top</a></p>
+
+## Who is it for?
 
 Event operators, university staff, teachers, conference and ceremony teams, poetry night and literature club organizers, and anyone who connects a laptop to a projector and still needs to work on that laptop during the show.
 
-اپراتورهای مراسم، کارکنان دانشگاه، مدرس ها، تیم های همایش و آیین های رسمی، برگزارکنندگان شب شعر و کانون های ادبی، و هر کسی که لپ تاپش به پروژکتور وصل است و همزمان باید روی همان لپ تاپ کار کند.
+<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
 ## FAQ
 
-**How do I show slides on a projector without showing my desktop?**
+<details>
+<summary><b>How do I show slides on a projector without showing my desktop?</b></summary>
+
 Connect the projector as a second display (Win + P, Extend), open Stage Wizard, choose the projector in the display selector, and send cues live with F5. Your desktop stays on your laptop screen only.
+</details>
 
-**Can I prepare the next video while something is playing on the projector?**
+<details>
+<summary><b>Can I prepare the next video while something is playing on the projector?</b></summary>
+
 Yes. That is the whole point. The operator window and its private preview are invisible to the audience, so you can search, edit and stage the next cue during the show.
+</details>
 
-**Does it work offline at a venue with no internet?**
+<details>
+<summary><b>Does it work offline at a venue with no internet?</b></summary>
+
 Yes, completely. No account, no cloud, no activation. The portable exe runs from a USB stick.
+</details>
 
-**What can I put on the projector?**
+<details>
+<summary><b>What can I put on the projector?</b></summary>
+
 Images, videos, text slides and audio, organized in cue groups with auto-sequence timing and a separate background music playlist.
+</details>
 
-**Is there a Persian interface?**
-Yes, full Persian RTL interface with instant language switching, built for Iranian universities, ceremonies and cultural events.
+<details>
+<summary><b>Is there a Persian interface?</b></summary>
 
-## پرسش های پرتکرار
+Yes, full Persian RTL interface with instant language switching, built for Iranian universities, ceremonies and cultural events. See the [Persian README](README.fa.md).
+</details>
 
-**چطور اسلاید را روی پروژکتور نشان بدهم بدون اینکه دسکتاپم دیده شود؟**
-پروژکتور را به عنوان نمایشگر دوم وصل کنید (Win + P و حالت Extend)، استیج ویزارد را باز کنید، پروژکتور را در انتخاب نمایشگر انتخاب کنید و کیوها را با F5 زنده بفرستید. دسکتاپ شما فقط روی صفحه لپ تاپ خودتان میماند.
+<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
-**میشود وقتی چیزی روی پرده پخش میشود، ویدیوی بعدی را آماده کنم؟**
-بله، اصلاً برنامه برای همین است. پنجره اپراتور و پیش نمایش خصوصی برای حاضران نامرئی است، پس وسط برنامه میتوانید جستجو کنید، ویرایش کنید و کیوی بعدی را آماده کنید.
+## Before the event checklist
 
-**در سالنی که اینترنت ندارد کار میکند؟**
-بله، کاملاً. بدون حساب کاربری و بدون فعال سازی. نسخه پرتابل از روی فلش هم اجرا میشود.
+<details>
+<summary><b>The 20 steps to run before the audience arrives</b></summary>
 
-**چه چیزهایی را میتوانم روی پرده بفرستم؟**
-عکس، ویدیو، اسلاید متنی و صدا، با گروه بندی کیوها، اجرای خودکار زمان بندی شده و لیست پخش موسیقی پس زمینه جدا.
+1. Plug the laptop charger in.
+2. Turn off Windows notifications and system sounds (Focus Assist).
+3. Connect the projector HDMI cable.
+4. Press **Win + P** and choose **Extend**.
+5. Launch **Stage Wizard**.
+6. Switch the interface language if needed.
+7. Open **Select Display** from the output menu or toolbar.
+8. Use **Identify displays** to see the projector number on screen.
+9. Select the projector display and open the output.
+10. Open the **Test Center** and check the test pattern.
+11. Confirm framing and overscan physically on the screen.
+12. Run the motion test and confirm smooth frames.
+13. Test **F8 (Output Hold)** and confirm the image freezes.
+14. Test **F9 (Blackout)** and restore.
+15. Play the 440 Hz tone for left and right channels in the audio test.
+16. Confirm the hall speakers physically.
+17. Play a background music track and test **Fade Out Music**.
+18. Review the main ceremony videos in private preview.
+19. Run Media Check and confirm no file is missing.
+20. Start only when the checklist state is **READY FOR EVENT**.
+</details>
 
-**رابط فارسی دارد؟**
-بله، رابط کامل فارسی و راست به چپ با تغییر آنی زبان، ساخته شده برای دانشگاه ها، مراسم و برنامه های فرهنگی ایران.
+<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
-## Build from source | ساخت از سورس
+## Build from source
 
 ```bash
 npm install
@@ -126,113 +208,24 @@ npm run test
 npm run dist:portable
 ```
 
-The portable executable is written to `dist/StageWizard-Portable-1.0.0.exe`. Built with Electron, React and TypeScript.
+The portable executable is written to `dist/StageWizard-Portable-1.0.0.exe`. Built with Electron, React and TypeScript. Tagging `v*` builds and publishes a release automatically with GitHub Actions.
 
----
+<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
-## 🇮🇷 راهنمای فارسی (Persian Guide)
+## Star history
 
-### درباره Stage Wizard
-استیج ویزارد (Stage Wizard) با ماژول اختصاصی **استیج کور (Stage Core)**، یک نرم‌افزار دسکتاپ مدرن، فوق‌العاده پایدار و حرفه‌ای است که به طور ویژه برای اپراتورهای برنامه‌های زنده، همایش‌ها، آیین‌های دانشگاهی، شب‌های شعر، کنفرانس‌ها و مراسم صحنه‌ای طراحی شده است.
+<div align="center">
 
-هدف اصلی نرم‌افزار این است که شما بتوانید بر روی لپ‌تاپ خود تمام رسانه‌ها را با خیال آسوده آماده، پیش‌نمایش و مدیریت کنید، در حالی که حاضرین در سالن بر روی پروژکتور تنها تصویر و محتوای مورد نظر شما را مشاهده کنند و هرگز محیط ویندوز، پنجره انتخاب فایل یا دسکتاپ اپراتور را نبینند.
+<a href="https://star-history.com/#arashtabaa/StageWizard&Date"><img src="https://api.star-history.com/svg?repos=arashtabaa/StageWizard&type=Date" alt="Stage Wizard star history chart" width="70%" /></a>
 
-### ویژگی‌های کلیدی
-- **نمایش دوگانه (Dual Window Architecture):**
-  - پنجره اپراتور (**Stage Core** بر روی لپ‌تاپ با نوار عنوان اختصاصی و کنترل‌های حرفه‌ای)
-  - پنجره خروجی تماشاگران (بدون کادر، تمام صفحه بر روی پروژکتور، پس‌زمینه همواره مشکی بدون چشمک یا لرزش)
-- **پشتیبانی کامل دوزبانه (فارسی و انگلیسی):**
-  - تغییر آنی زبان رابط کاربری به فارسی با جهت‌گیری راست به چپ (RTL) بدون نیاز به راه‌اندازی مجدد.
-- **ایمنی مطلق اجرای زنده (GO LIVE Safety):**
-  - فشردن کلید اجرای زنده، کیوی آماده‌شده را روی آنتن می‌برد؛ کلیک مجدد هرگز به صورت ناخواسته به کیوی بعدی پرش نمی‌کند.
-- **سیستم فریز و هلد فوری (Output Hold - F8):**
-  - فریز بلادرنگ تصویر بر روی پروژکتور بدون چشمک زدن مشکی یا سفید، جهت اصلاح و آماده‌سازی پشت صحنه.
-- **سیستم خاموشی ایمن (Blackout - F9):**
-  - سیاه کردن آنی خروجی پروژکتور بدون قطع شدن موسیقی پس‌زمینه.
-- **دسته‌بندی و گروه‌بندی کیوها (Collapsible Cue Groups):**
-  - گروه‌بندی بخش‌های مختلف مراسم با قابلیت باز و بسته کردن آکاردئونی و برچسب‌های رنگی.
-- **تغییر نام دسته‌ای (Batch Renaming):**
-  - شماره‌گذاری خودکار ترتیبی، افزودن پیشوند/پسوند و جایگزینی متن در عناوین کیوها.
-- **موتور اجرای خودکار و دنبال‌کننده (Auto-Sequence & Follow Action):**
-  - زمان‌بندی دقیق اسلایدها با نوار شمارش معکوس اختصاصی و قابلیت پرش یا مکث.
-- **پخش‌کننده مستقل موسیقی پس‌زمینه (BGM Deck):**
-  - لیست پخش آهنگ، محو تدریجی ملایم صدا (Fade Out Music) و استقلال کامل از کیوهای تصویری.
-- **مرکز آزمون و تست جامع (Test Center):**
-  - الگوهای کالیبراسیون وضوح و رنگ (شبکه، نوارهای رنگی، نسبت ابعاد، تست حرکت و پرش فریم).
-  - تست ایمن صدای سالن و تفکیک کانال‌های چپ و راست بدون صداهای ناگهانی بلند.
-  - آزمون هدایت‌شده پیش از اجرا (Preflight Checklist).
-- **بسته پرتابل پروژه (Portable Project Archive):**
-  - خروجی و ورودی آسان فایل‌های پروژه به صورت بسته زیپ شامل تمام فایل‌های رسانه محلی جهت انتقال ایمن بین رایانه‌ها.
+<br />
 
----
+<a href="https://github.com/arashtabaa/StageWizard"><img src="https://github-stats-extended.vercel.app/api/pin/?username=arashtabaa&repo=StageWizard&theme=tokyonight&hide_border=true" alt="Stage Wizard repository card" /></a>
 
-### چک‌لیست ضروری پیش از اجرا (Before the Event Checklist)
-این ۲۰ گام را پیش از شروع مراسم در سالن اجرا کنید:
-1. شارژر لپ‌تاپ را به برق متصل کنید.
-2. اعلان‌ها و صداهای سیستمی ویندوز را غیرفعال کنید (Focus Assist).
-3. کابل HDMI پروژکتور را متصل کنید.
-4. کلیدهای **Win + P** را فشار داده و حالت **Extend** را انتخاب کنید.
-5. نرم‌افزار **Stage Wizard** را اجرا کنید.
-6. زبان نرم‌افزار را در صورت نیاز به فارسی تغییر دهید.
-7. از منوی خروجی یا دکمه Toolbar، گزینه **انتخاب نمایشگر** را باز کنید.
-8. دکمه **شناسایی نمایشگرها** را بزنید تا شماره پروژکتور روی پرده مشخص شود.
-9. نمایشگر پروژکتور را انتخاب کرده و خروجی را باز کنید.
-10. وارد **مرکز تست (Test Center)** شوید و الگوی تصویر تست را بررسی کنید.
-11. کادر و عدم برش تصویر (Overscan) را بر روی پرده تأیید فیزیکی کنید.
-12. تست حرکت (Motion Test) را اجرا کرده و از روانی فریم‌ها مطمئن شوید.
-13. کلید **F8 (هلد خروجی)** را تست کنید و بررسی کنید تصویر روی پرده ثابت می‌ماند.
-14. کلید **F9 (خاموشی)** را تست کرده و بازگردانی کنید.
-15. به بخش تست صدا رفته و تون صوتی ۴۴۰ هرتز را برای کانال‌های چپ و راست پخش کنید.
-16. صدای پخش‌شده از بلندگوهای سالن را تأیید فیزیکی کنید.
-17. یک آهنگ موسیقی پس‌زمینه را پخش کرده و دکمه **محو تدریجی موسیقی** را بیازمایید.
-18. ویدیوهای اصلی مراسم را در بخش پیش‌نمایش خصوصی مرور کنید.
-19. بررسی فایل‌های رسانه (Media Check) را اجرا کرده و مطمئن شوید هیچ فایلی گمشده نیست.
-20. تنها زمانی برنامه را شروع کنید که وضعیت چک‌لیست به حالت **آماده اجرا (READY FOR EVENT)** درآید.
+**If Stage Wizard saved your show, give it a star ⭐**
 
----
+Made by [Seyed Arash Tabatabaei Hakim](https://github.com/arashtabaa) · [MIT License](LICENSE)
 
-### کلیدهای میانبر سریع (Keyboard Shortcuts)
-| کلید | عملکرد |
-| :--- | :--- |
-| **F5** | اجرای زنده کیو انتخاب‌شده (GO LIVE) |
-| **F6** | کیوی قبلی (Previous Cue) |
-| **F7** | کیوی بعدی (Next Cue) |
-| **F8** | هلد / فریز خروجی پروژکتور (Output Hold) |
-| **F9** | خاموشی / بازگردانی تصویر پروژکتور (Blackout) |
-| **Space** | پخش / مکث ویدیوی فعال |
+</div>
 
----
-
-## 🇬🇧 English Documentation
-
-### About Stage Wizard
-Stage Wizard is a dedicated live-event presentation and projector management desktop application featuring the **Stage Core** control module. Designed for technicians, stage managers, and event operators, it guarantees complete privacy for the operator while keeping the audience output clean, professional, and free from operating system clutter.
-
-### Architecture Highlights
-- **Operator Window (Stage Core):** Private view on laptop with cue rundown, independent private preview monitor, audio deck, live status, collapsible groups, and custom frameless title bar.
-- **Output Window:** Frameless, borderless, always-black audience screen placed directly on the selected external projector/HDMI monitor.
-- **Emergency Movable Fallback:** In unpredictable auditoriums with tricky display configurations, operators can open the movable fallback window, drag it onto the projector, and click *Fullscreen Here*.
-- **Offline & Standalone:** Requires no servers, cloud accounts, or internet connectivity. Runs cleanly as a standard Windows desktop user with zero administrative elevation required.
-
-### Production Build Commands
-```bash
-# Install dependencies
-npm install
-
-# Run in development mode
-npm run dev
-
-# TypeScript type verification
-npm run typecheck
-
-# Run test suite
-npm run test
-
-# Production build
-npm run build
-
-# Package standalone portable Windows executable
-npm run dist:portable
-```
-The output portable executable will be placed in `dist/StageWizard-Portable-1.0.0.exe`.
-
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:134e4a,100:0f766e&height=110&section=footer" alt="Stage Wizard footer" width="100%" />
