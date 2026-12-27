@@ -18,11 +18,11 @@
   <img alt="آخرین کامیت" src="https://badgen.net/github/last-commit/arashtabaa/StageWizard?color=334155&scale=1.4" />
 </p>
 <p>
-  <img alt="ویندوز ۱۰ و ۱۱" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white" />
-  <img alt="Electron" src="https://img.shields.io/badge/Electron-33-47848F?style=for-the-badge" />
-  <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
-  <img alt="رابط دوزبانه فارسی و انگلیسی راست به چپ" src="https://img.shields.io/badge/Persian%20%2B%20English-RTL-16a34a?style=for-the-badge" />
+  <img alt="ویندوز ۱۰ و ۱۱" src="https://badgen.net/badge/Windows/10%20%7C%2011/0078D6?scale=1.4" />
+  <img alt="Electron" src="https://badgen.net/badge/Electron/33/47848F?scale=1.4" />
+  <img alt="React" src="https://badgen.net/badge/React/18/61DAFB?scale=1.4" />
+  <img alt="TypeScript" src="https://badgen.net/badge/TypeScript/5/3178C6?scale=1.4" />
+  <img alt="رابط دوزبانه فارسی و انگلیسی راست به چپ" src="https://badgen.net/badge/Persian%20%2B%20English/RTL/16a34a?scale=1.4" />
 </p>
 
 **[⬇ دانلود نسخه پرتابل ویندوز](https://github.com/arashtabaa/StageWizard/releases/latest)** · یک فایل exe، بدون نصب، بدون دسترسی ادمین، کاملاً آفلاین
