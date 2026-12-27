@@ -2,7 +2,7 @@
 
 **[🇬🇧 English](README.md)** · **[🇮🇷 فارسی](README.fa.md)**
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f766e,100:134e4a&height=210&section=header&text=Stage%20Wizard&fontSize=60&fontColor=ffffff&animation=fadeIn&fontAlignY=34&desc=Projector%20control%20for%20live%20events&descAlignY=64&descSize=18" alt="استیج ویزارد، نرم افزار کنترل پروژکتور برای مراسم زنده" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f766e,100:134e4a&height=195&section=header&text=Stage%20Wizard&fontSize=60&fontColor=ffffff&animation=fadeIn&fontAlignY=36&desc=Projector%20control%20for%20live%20events&descAlignY=60&descSize=18" alt="استیج ویزارد، نرم افزار کنترل پروژکتور برای مراسم زنده" width="100%" />
 
 <img src="resources/branding/stagewizard-icon-512.png" alt="لوگوی استیج ویزارد، نرم افزار مدیریت مراسم و پخش روی پروژکتور بدون نمایش دسکتاپ" width="130" />
 

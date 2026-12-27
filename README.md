@@ -2,7 +2,7 @@
 
 **[🇬🇧 English](README.md)** · **[🇮🇷 فارسی](README.fa.md)**
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f766e,100:134e4a&height=210&section=header&text=Stage%20Wizard&fontSize=60&fontColor=ffffff&animation=fadeIn&fontAlignY=34&desc=Projector%20control%20for%20live%20events&descAlignY=64&descSize=18" alt="Stage Wizard projector control software for live events" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f766e,100:134e4a&height=195&section=header&text=Stage%20Wizard&fontSize=60&fontColor=ffffff&animation=fadeIn&fontAlignY=36&desc=Projector%20control%20for%20live%20events&descAlignY=60&descSize=18" alt="Stage Wizard projector control software for live events" width="100%" />
 
 <img src="resources/branding/stagewizard-icon-512.png" alt="Stage Wizard logo, dual display presentation and second screen presenter software" width="130" />
 
