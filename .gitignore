@@ -1,0 +1,9 @@
+node_modules/
+dist/
+out/
+*.log
+.DS_Store
+qa-evidence/
+regression-evidence/
+test-media/
+*-report.json

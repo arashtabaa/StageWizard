@@ -1,0 +1,302 @@
+/* src/output/styles/output.css - StageCue Projector Output Styles */
+
+@charset "UTF-8";
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+html, body, #root {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #000000;
+  color: #ffffff;
+  font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Tahoma', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Hide mouse cursor after inactivity */
+body.cursor-hidden,
+body.cursor-hidden * {
+  cursor: none !important;
+}
+
+/* Master container: strictly black */
+.stagecue-output-root {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background-color: #000000;
+  overflow: hidden;
+}
+
+/* Base content layer */
+.output-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Transition layers */
+.transition-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #000000;
+}
+
+.transition-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background-color: #000000;
+  will-change: opacity;
+}
+
+/* Image display styling */
+.image-display {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #000000;
+}
+
+.image-display img {
+  display: block;
+  background-color: #000000;
+  pointer-events: none;
+}
+
+.image-fit-fit {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.image-fit-fill {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-fit-stretch {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.image-fit-actual {
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  object-fit: none;
+}
+
+/* Video display styling */
+.video-display {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #000000;
+}
+
+.video-display video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background-color: #000000;
+  outline: none;
+  border: none;
+  pointer-events: none;
+}
+
+/* Text / Title Card styling */
+.text-display-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5vw;
+}
+
+.text-card {
+  max-width: 90vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.text-card-title {
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.text-card-subtitle {
+  font-weight: 500;
+  opacity: 0.85;
+  line-height: 1.35;
+}
+
+.text-card-body {
+  font-weight: 400;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  opacity: 0.95;
+}
+
+/* RTL support for Persian/Arabic text */
+.text-card.rtl {
+  direction: rtl;
+  text-align: right;
+  font-family: 'Vazirmatn', 'Shabnam', 'Sahel', 'Tahoma', 'B Yekan', sans-serif;
+}
+
+.text-card.ltr {
+  direction: ltr;
+  text-align: left;
+}
+
+.text-card.align-left {
+  text-align: left;
+  align-items: flex-start;
+}
+
+.text-card.align-center {
+  text-align: center;
+  align-items: center;
+}
+
+.text-card.align-right {
+  text-align: right;
+  align-items: flex-end;
+}
+
+/* Identify Display Overlay */
+.identify-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(2px);
+  animation: fadeInOut 5s ease-in-out forwards;
+}
+
+.identify-badge {
+  background: rgba(20, 20, 20, 0.92);
+  border: 4px solid #3b82f6;
+  border-radius: 28px;
+  box-shadow: 0 0 60px rgba(59, 130, 246, 0.6), inset 0 0 30px rgba(59, 130, 246, 0.3);
+  padding: 40px 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  color: #ffffff;
+}
+
+.identify-number {
+  font-size: 14rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #60a5fa;
+  text-shadow: 0 0 30px rgba(96, 165, 250, 0.8);
+}
+
+.identify-label {
+  font-size: 2.2rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #e2e8f0;
+}
+
+@keyframes fadeInOut {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  8% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  85% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+
+/* Blackout layer: Highest priority, pure black, fixed viewport, no transparency */
+.blackout-layer {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background-color: #000000 !important;
+  background: #000000 !important;
+  z-index: 2147483647 !important;
+  pointer-events: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  outline: none !important;
+  opacity: 1 !important;
+}
+
+/* Test Pattern Container */
+.test-pattern-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}

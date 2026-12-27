@@ -1,0 +1,42 @@
+appId: com.stagewizard.app
+productName: Stage Wizard
+copyright: Copyright © 2026 Seyed Arash Tabatabaei Hakim
+
+directories:
+  buildResources: build
+  output: dist
+
+files:
+  - "!**/.vscode/*"
+  - "!src/*"
+  - "!electron.vite.config.*"
+  - "!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}"
+  - "!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}"
+
+win:
+  executableName: StageWizard
+  icon: resources/branding/stagewizard-icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+
+nsis:
+  artifactName: "StageWizard-Setup-${version}.${ext}"
+  shortcutName: Stage Wizard
+  uninstallDisplayName: Stage Wizard
+  createDesktopShortcut: always
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+
+portable:
+  artifactName: "StageWizard-Portable-${version}.${ext}"
+
+extraResources:
+  - from: src/shared/locales
+    to: locales
+  - from: resources/branding
+    to: branding
