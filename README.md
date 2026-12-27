@@ -62,7 +62,6 @@ You connect your laptop to the projector at a ceremony, a class, a conference or
 
 Prepare the next cue in private, preview it, then press **Go Live (F5)**. Freeze the projector image instantly with **Output Hold (F8)** while you fix something backstage, or black it out with **Blackout (F9)** without stopping the music.
 
-<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
 ## Screenshots
 
@@ -85,7 +84,6 @@ Prepare the next cue in private, preview it, then press **Go Live (F5)**. Freeze
   </tr>
 </table>
 
-<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
 ## Download
 
@@ -97,7 +95,6 @@ One portable exe file. No installation, no admin rights, no account, works fully
 
 </div>
 
-<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
 ## Features
 
@@ -115,7 +112,6 @@ One portable exe file. No installation, no admin rights, no account, works fully
 | 🌐 | **Bilingual Persian and English** | Instant switch with full RTL layout, no restart |
 | 🔌 | **Offline and standalone** | No account, no cloud, no internet needed at the venue |
 
-<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
 ## Keyboard shortcuts
 
@@ -128,13 +124,11 @@ One portable exe file. No installation, no admin rights, no account, works fully
 | **F9** | Blackout, black or restore the projector |
 | **Space** | Play or pause the active video |
 
-<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
 ## Who is it for?
 
 Event operators, university staff, teachers, conference and ceremony teams, poetry night and literature club organizers, and anyone who connects a laptop to a projector and still needs to work on that laptop during the show.
 
-<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
 ## FAQ
 
@@ -168,7 +162,6 @@ Images, videos, text slides and audio, organized in cue groups with auto-sequenc
 Yes, full Persian RTL interface with instant language switching, built for Iranian universities, ceremonies and cultural events. See the [Persian README](README.fa.md).
 </details>
 
-<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
 ## Before the event checklist
 
@@ -197,7 +190,6 @@ Yes, full Persian RTL interface with instant language switching, built for Irani
 20. Start only when the checklist state is **READY FOR EVENT**.
 </details>
 
-<p align="right"><a href="#-contents">⬆ Back to top</a></p>
 
 ## Build from source
 
