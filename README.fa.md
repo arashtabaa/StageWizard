@@ -11,15 +11,15 @@
 **برنامه را از لپ تاپ خودتان اجرا کنید و حاضران فقط همان چیزی را روی پرده ببینند که شما میفرستید.**
 
 <p>
-  <a href="https://github.com/arashtabaa/StageWizard/releases/latest"><img alt="دانلود آخرین نسخه استیج ویزارد برای ویندوز" src="https://img.shields.io/github/v/release/arashtabaa/StageWizard?style=for-the-badge&label=Download&color=0e7490" /></a>
-  <a href="https://github.com/arashtabaa/StageWizard/releases"><img alt="تعداد دانلود استیج ویزارد" src="https://img.shields.io/github/downloads/arashtabaa/StageWizard/total?style=for-the-badge&color=0f766e" /></a>
-  <a href="https://github.com/arashtabaa/StageWizard/stargazers"><img alt="ستاره های استیج ویزارد در گیت هاب" src="https://img.shields.io/github/stars/arashtabaa/StageWizard?style=for-the-badge&color=d4a017" /></a>
-  <img alt="مجوز MIT" src="https://img.shields.io/github/license/arashtabaa/StageWizard?style=for-the-badge" />
-  <img alt="آخرین کامیت" src="https://img.shields.io/github/last-commit/arashtabaa/StageWizard?style=for-the-badge&color=334155" />
+  <a href="https://github.com/arashtabaa/StageWizard/releases/latest"><img alt="دانلود آخرین نسخه استیج ویزارد برای ویندوز" src="https://badgen.net/github/release/arashtabaa/StageWizard?label=Download&color=0e7490&scale=1.4" /></a>
+  <a href="https://github.com/arashtabaa/StageWizard/releases"><img alt="تعداد دانلود استیج ویزارد" src="https://badgen.net/github/assets-dl/arashtabaa/StageWizard?label=Downloads&color=0f766e&scale=1.4" /></a>
+  <a href="https://github.com/arashtabaa/StageWizard/stargazers"><img alt="ستاره های استیج ویزارد در گیت هاب" src="https://badgen.net/github/stars/arashtabaa/StageWizard?color=d4a017&scale=1.4" /></a>
+  <img alt="مجوز MIT" src="https://badgen.net/github/license/arashtabaa/StageWizard?scale=1.4" />
+  <img alt="آخرین کامیت" src="https://badgen.net/github/last-commit/arashtabaa/StageWizard?color=334155&scale=1.4" />
 </p>
 <p>
   <img alt="ویندوز ۱۰ و ۱۱" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white" />
-  <img alt="Electron" src="https://img.shields.io/badge/Electron-33-47848F?style=for-the-badge&logo=electron&logoColor=white" />
+  <img alt="Electron" src="https://img.shields.io/badge/Electron-33-47848F?style=for-the-badge" />
   <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
   <img alt="رابط دوزبانه فارسی و انگلیسی راست به چپ" src="https://img.shields.io/badge/Persian%20%2B%20English-RTL-16a34a?style=for-the-badge" />

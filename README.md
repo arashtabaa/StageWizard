@@ -13,15 +13,15 @@
 <a href="https://readme-typing-svg.demolab.com"><img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=20&duration=2600&pause=900&color=14B8A6&center=true&vCenter=true&width=720&lines=Your+laptop+stays+yours.;The+audience+sees+only+the+show.;Go+Live+with+one+key." alt="Hide your desktop from the projector, dual display presentation software" /></a>
 
 <p>
-  <a href="https://github.com/arashtabaa/StageWizard/releases/latest"><img alt="Download Stage Wizard latest release for Windows" src="https://img.shields.io/github/v/release/arashtabaa/StageWizard?style=for-the-badge&label=Download&color=0e7490" /></a>
-  <a href="https://github.com/arashtabaa/StageWizard/releases"><img alt="Stage Wizard total downloads" src="https://img.shields.io/github/downloads/arashtabaa/StageWizard/total?style=for-the-badge&color=0f766e" /></a>
-  <a href="https://github.com/arashtabaa/StageWizard/stargazers"><img alt="Stage Wizard GitHub stars" src="https://img.shields.io/github/stars/arashtabaa/StageWizard?style=for-the-badge&color=d4a017" /></a>
-  <img alt="MIT license" src="https://img.shields.io/github/license/arashtabaa/StageWizard?style=for-the-badge" />
-  <img alt="Last commit" src="https://img.shields.io/github/last-commit/arashtabaa/StageWizard?style=for-the-badge&color=334155" />
+  <a href="https://github.com/arashtabaa/StageWizard/releases/latest"><img alt="Download Stage Wizard latest release for Windows" src="https://badgen.net/github/release/arashtabaa/StageWizard?label=Download&color=0e7490&scale=1.4" /></a>
+  <a href="https://github.com/arashtabaa/StageWizard/releases"><img alt="Stage Wizard total downloads" src="https://badgen.net/github/assets-dl/arashtabaa/StageWizard?label=Downloads&color=0f766e&scale=1.4" /></a>
+  <a href="https://github.com/arashtabaa/StageWizard/stargazers"><img alt="Stage Wizard GitHub stars" src="https://badgen.net/github/stars/arashtabaa/StageWizard?color=d4a017&scale=1.4" /></a>
+  <img alt="MIT license" src="https://badgen.net/github/license/arashtabaa/StageWizard?scale=1.4" />
+  <img alt="Last commit" src="https://badgen.net/github/last-commit/arashtabaa/StageWizard?color=334155&scale=1.4" />
 </p>
 <p>
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white" />
-  <img alt="Electron" src="https://img.shields.io/badge/Electron-33-47848F?style=for-the-badge&logo=electron&logoColor=white" />
+  <img alt="Electron" src="https://img.shields.io/badge/Electron-33-47848F?style=for-the-badge" />
   <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
   <img alt="Persian and English bilingual RTL interface" src="https://img.shields.io/badge/Persian%20%2B%20English-RTL-16a34a?style=for-the-badge" />
