@@ -33,13 +33,8 @@ export async function buildAppMenu(locale: 'en' | 'fa' = currentLocale): Promise
   const recentSubmenu: MenuItemConstructorOptions[] =
     recentProjects.length > 0
       ? recentProjects.map((filePath) => ({
-          label: filePath,
-          click: () => {
-            const win = getOperatorWindow();
-            if (win && !win.isDestroyed()) {
-              win.webContents.send(IPC.PROJECT_OPEN, filePath);
-            }
-          },
+          label: filePath.replace(/&/g, '&&'),
+          click: () => sendMenuAction(`open-recent:${filePath}`),
         }))
       : [{ label: locale === 'fa' ? '(هیچ)' : '(Empty)', enabled: false }];
 
@@ -94,7 +89,7 @@ export async function buildAppMenu(locale: 'en' | 'fa' = currentLocale): Promise
         {
           label: t.exit,
           accelerator: process.platform === 'darwin' ? 'Cmd+Q' : 'Alt+F4',
-          click: () => app.quit(),
+          click: () => sendMenuAction('exit'),
         },
       ],
     },
@@ -131,7 +126,6 @@ export async function buildAppMenu(locale: 'en' | 'fa' = currentLocale): Promise
         },
         {
           label: t.removeCue,
-          accelerator: 'Delete',
           click: () => sendMenuAction('remove-cue'),
         },
         { type: 'separator' },
@@ -155,22 +149,24 @@ export async function buildAppMenu(locale: 'en' | 'fa' = currentLocale): Promise
         {
           label: t.goLive,
           accelerator: 'F5',
+          registerAccelerator: false,
           click: () => sendMenuAction('go-live'),
         },
         {
           label: t.previousCue,
           accelerator: 'F6',
+          registerAccelerator: false,
           click: () => sendMenuAction('prev-cue'),
         },
         {
           label: t.nextCue,
           accelerator: 'F7',
+          registerAccelerator: false,
           click: () => sendMenuAction('next-cue'),
         },
         { type: 'separator' },
         {
           label: t.playPause,
-          accelerator: 'Space',
           click: () => sendMenuAction('play-pause'),
         },
         {
@@ -228,11 +224,13 @@ export async function buildAppMenu(locale: 'en' | 'fa' = currentLocale): Promise
         {
           label: t.freeze,
           accelerator: 'F8',
+          registerAccelerator: false,
           click: () => sendMenuAction('freeze'),
         },
         {
           label: t.blackout,
           accelerator: 'F9',
+          registerAccelerator: false,
           click: () => sendMenuAction('blackout'),
         },
         {
@@ -310,7 +308,11 @@ export async function buildAppMenu(locale: 'en' | 'fa' = currentLocale): Promise
       submenu: [
         {
           label: t.documentation,
-          click: () => shell.openExternal('https://github.com/seyedarash/stagecue'),
+          click: () => shell.openExternal('https://github.com/arashtabaa/StageWizard'),
+        },
+        {
+          label: t.checkForUpdates,
+          click: () => sendMenuAction('check-updates'),
         },
         {
           label: t.about,

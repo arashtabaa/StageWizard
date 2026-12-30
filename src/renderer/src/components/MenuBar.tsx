@@ -117,6 +117,7 @@ export const MenuBar: React.FC<MenuBarProps> = ({ onAction }) => {
       labelKey: 'menu.help',
       items: [
         { id: 'keyboard-shortcuts', labelKey: 'menu.keyboardShortcuts', shortcut: 'F1' },
+        { id: 'check-updates', labelKey: 'menu.checkForUpdates' },
         { id: 'about', labelKey: 'menu.about' },
       ],
     },

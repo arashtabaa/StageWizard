@@ -151,9 +151,10 @@ export const VideoTransport: React.FC<VideoTransportProps> = ({ videoRef, cue, i
     const handleKeyDown = (e: KeyboardEvent) => {
       // Don't intercept if user is typing in an input/textarea
       const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || (e.target as HTMLElement)?.isContentEditable) {
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button' || (e.target as HTMLElement)?.isContentEditable) {
         return;
       }
+      if (e.repeat) return;
       if (e.code === 'Space') {
         e.preventDefault();
         togglePlayPause();

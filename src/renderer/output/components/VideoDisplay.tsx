@@ -13,6 +13,7 @@ export interface VideoDisplayHandle {
   mute: () => void;
   unmute: () => void;
   setLoop: (loop: boolean) => void;
+  isPlaying: () => boolean;
 }
 
 interface VideoDisplayProps {
@@ -37,7 +38,9 @@ export const VideoDisplay = forwardRef<VideoDisplayHandle, VideoDisplayProps>(
 
     useImperativeHandle(ref, () => ({
       play: () => {
+        setIsBlackedOut(false);
         if (videoRef.current) {
+          if (videoRef.current.ended) videoRef.current.currentTime = 0;
           return videoRef.current.play().catch((err) => {
             console.warn('[VideoDisplay] Autoplay/play prevented:', err);
           });
@@ -55,6 +58,7 @@ export const VideoDisplay = forwardRef<VideoDisplayHandle, VideoDisplayProps>(
         }
       },
       restart: () => {
+        setIsBlackedOut(false);
         if (videoRef.current) {
           videoRef.current.currentTime = 0;
           reportTime(true);
@@ -89,6 +93,7 @@ export const VideoDisplay = forwardRef<VideoDisplayHandle, VideoDisplayProps>(
           videoRef.current.loop = isLoop;
         }
       },
+      isPlaying: () => !!videoRef.current && !videoRef.current.paused && !videoRef.current.ended,
     }));
 
     const reportTime = (immediate = false) => {
@@ -106,7 +111,7 @@ export const VideoDisplay = forwardRef<VideoDisplayHandle, VideoDisplayProps>(
           onTimeUpdate(currentTime, duration);
         }
         if (window.outputApi?.sendVideoTime) {
-          window.outputApi.sendVideoTime(currentTime, duration);
+          window.outputApi.sendVideoTime(currentTime, duration, !video.paused && !video.ended);
         }
       }
     };
@@ -147,6 +152,7 @@ export const VideoDisplay = forwardRef<VideoDisplayHandle, VideoDisplayProps>(
         }
       }
 
+      reportTime(true);
       if (onEnded) {
         onEnded();
       }
@@ -159,12 +165,15 @@ export const VideoDisplay = forwardRef<VideoDisplayHandle, VideoDisplayProps>(
       reportTime(false);
     };
 
-    if (isBlackedOut || !path) {
+    if (!path) {
       return <div className="video-display" />;
     }
 
     return (
-      <div className="video-display">
+      <div className="video-display" style={{ position: 'relative' }}>
+        {isBlackedOut && (
+          <div style={{ position: 'absolute', inset: 0, backgroundColor: '#000', zIndex: 2 }} />
+        )}
         <video
           ref={videoRef}
           src={formattedUrl}

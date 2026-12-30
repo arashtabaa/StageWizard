@@ -160,8 +160,8 @@ const outputApi = {
     ipcRenderer.send(IPC.OUTPUT_VIDEO_ENDED);
   },
 
-  sendVideoTime: (currentTime: number, duration: number): void => {
-    ipcRenderer.send(IPC.OUTPUT_VIDEO_TIME, currentTime, duration);
+  sendVideoTime: (currentTime: number, duration: number, playing: boolean): void => {
+    ipcRenderer.send(IPC.OUTPUT_VIDEO_TIME, currentTime, duration, playing);
   },
 };
 

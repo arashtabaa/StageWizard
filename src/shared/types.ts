@@ -162,10 +162,102 @@ export interface ProjectSettings {
   autoSaveInterval: number;     // seconds
   restoreLastProject: boolean;
   confirmDestructive: boolean;
+  autoCheckUpdates: boolean;
   hideCursorOnOutput: boolean;
   language: 'fa' | 'en';
   theme: ThemeType;
   accentColor: AccentColor;
+}
+
+/**
+ * Settings precedence (documented decision):
+ * - Global app preferences (language, theme, accent, UI animation, autosave,
+ *   restore/confirm behaviour, cursor hiding, automatic update checks)
+ *   belong to the operator, are persisted in userData across launches, and
+ *   always win. Opening a project
+ *   must never silently change them (especially the language).
+ * - Show settings (transitions, cue defaults, volumes, BGM behaviour, return
+ *   image, output display) are stored in the project file and applied when a
+ *   project is opened. Editing them also updates the global file, so they act
+ *   as the operator's last-used defaults for the next launch / new project.
+ */
+export const GLOBAL_SETTING_KEYS = [
+  'language',
+  'theme',
+  'accentColor',
+  'uiAnimations',
+  'autoSave',
+  'autoSaveInterval',
+  'restoreLastProject',
+  'confirmDestructive',
+  'autoCheckUpdates',
+  'hideCursorOnOutput',
+] as const satisfies readonly (keyof ProjectSettings)[];
+
+const SETTING_VALIDATORS: { [K in keyof ProjectSettings]: (value: unknown) => boolean } = {
+  outputDisplayId: (v) => v === null || (typeof v === 'number' && Number.isFinite(v)),
+  defaultTransition: (v) =>
+    v === 'cut' || v === 'fade' || v === 'crossfade' || v === 'slide' || v === 'push' || v === 'wipe' || v === 'zoom',
+  defaultTransitionDuration: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0,
+  defaultImageFit: (v) => v === 'fit' || v === 'fill' || v === 'stretch' || v === 'actual',
+  defaultVideoEndBehavior: (v) =>
+    v === 'hold' || v === 'black' || v === 'advance' || v === 'return-default' || v === 'specific' || v === 'follow-action',
+  defaultReturnImagePath: (v) => typeof v === 'string',
+  transitionsEnabled: (v) => typeof v === 'boolean',
+  uiAnimations: (v) => v === 'on' || v === 'reduced' || v === 'off',
+  defaultBGMVolume: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1,
+  defaultVideoVolume: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1,
+  fadeDuration: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0,
+  duckBGMDuringVideo: (v) => typeof v === 'boolean',
+  bgmVideoBehavior: (v) => v === 'none' || v === 'duck' || v === 'pause' || v === 'fade-out' || v === 'stop',
+  bgmVideoEndBehavior: (v) =>
+    v === 'none' || v === 'restore-volume' || v === 'resume' || v === 'start-track' || v === 'start-playlist',
+  autoSave: (v) => typeof v === 'boolean',
+  autoSaveInterval: (v) => typeof v === 'number' && Number.isFinite(v) && v > 0,
+  restoreLastProject: (v) => typeof v === 'boolean',
+  confirmDestructive: (v) => typeof v === 'boolean',
+  autoCheckUpdates: (v) => typeof v === 'boolean',
+  hideCursorOnOutput: (v) => typeof v === 'boolean',
+  language: (v) => v === 'fa' || v === 'en',
+  theme: (v) => v === 'system' || v === 'dark' || v === 'light' || v === 'midnight' || v === 'graphite',
+  accentColor: (v) => v === 'blue' || v === 'red' || v === 'green' || v === 'amber' || v === 'purple',
+};
+
+/**
+ * Keep only known settings keys whose values have the right shape. Anything
+ * else (corrupt settings file, hand-edited project, future keys) is dropped
+ * instead of poisoning the app state.
+ */
+export function sanitizeSettings(input: unknown): Partial<ProjectSettings> {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return {};
+  const out: Partial<ProjectSettings> = {};
+  for (const key of Object.keys(SETTING_VALIDATORS) as (keyof ProjectSettings)[]) {
+    const value = (input as Record<string, unknown>)[key];
+    if (value !== undefined && SETTING_VALIDATORS[key](value)) {
+      (out as Record<string, unknown>)[key] = value;
+    }
+  }
+  return out;
+}
+
+/**
+ * Merge settings for opening a project: defaults, then the operator's global
+ * preferences, then the project's show settings. Global preference keys are
+ * re-applied last so a project file can never clobber them.
+ */
+export function mergeProjectSettings(
+  globalSettings: Partial<ProjectSettings>,
+  projectSettings: unknown
+): ProjectSettings {
+  const global = sanitizeSettings(globalSettings);
+  const project = sanitizeSettings(projectSettings);
+  const merged: ProjectSettings = { ...DEFAULT_SETTINGS, ...global, ...project };
+  for (const key of GLOBAL_SETTING_KEYS) {
+    if (global[key] !== undefined) {
+      (merged as unknown as Record<string, unknown>)[key] = global[key];
+    }
+  }
+  return merged;
 }
 
 export const DEFAULT_SETTINGS: ProjectSettings = {
@@ -187,6 +279,7 @@ export const DEFAULT_SETTINGS: ProjectSettings = {
   autoSaveInterval: 60,
   restoreLastProject: true,
   confirmDestructive: true,
+  autoCheckUpdates: true,
   hideCursorOnOutput: true,
   language: 'fa',
   theme: 'dark',
@@ -364,6 +457,12 @@ export const IPC = {
 
   // Menu actions (main -> renderer)
   MENU_ACTION: 'menu:action',
+
+  // Updates
+  UPDATE_CHECK: 'update:check',
+  UPDATE_DOWNLOAD_INSTALL: 'update:download-install',
+  UPDATE_CANCEL_DOWNLOAD: 'update:cancel-download',
+  UPDATE_EVENT: 'update:event',
 } as const;
 
 export type IPCChannel = (typeof IPC)[keyof typeof IPC];

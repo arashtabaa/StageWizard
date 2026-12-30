@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import type { Cue, CueType, ImageFitMode, TextConfig, MediaDiagnosticResult } from '@shared/types';
 import { resolveMediaSource, mapImageFitToCss } from '@shared/mediaUrl';
+import { decideMonitorSync } from '@shared/videoSync';
 import {
   IconEye,
   IconWarning,
@@ -35,6 +36,12 @@ export interface CueRendererProps {
   videoLoop?: boolean;
   className?: string;
   style?: React.CSSProperties;
+  /**
+   * PROGRAM VISUAL monitor only: mirror the audience output video (muted),
+   * synced to its reported position and play state. Never set this for the
+   * staged/next monitor, which must stay a static preview.
+   */
+  syncToLiveOutput?: boolean;
   onMediaError?: (error: string) => void;
   onMediaLoaded?: () => void;
   onVideoEnded?: () => void;
@@ -54,6 +61,7 @@ export const CueRenderer: React.FC<CueRendererProps> = ({
   onMediaError,
   onMediaLoaded,
   onVideoEnded,
+  syncToLiveOutput = false,
 }) => {
   const { t } = useLocale();
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -104,6 +112,42 @@ export const CueRenderer: React.FC<CueRendererProps> = ({
     }
     return t('common.mediaError');
   };
+
+  const internalVideoRef = useRef<HTMLVideoElement | null>(null);
+  const monitorVideoRef = videoRef ?? internalVideoRef;
+  const isSyncedVideo = syncToLiveOutput && cue?.type === 'video';
+
+  // Mirror the output window's video: it reports position + play state over
+  // IPC (throttled while playing, immediately on play/pause/seek/end). The
+  // monitor element stays muted, so there is never double audio. When the
+  // output window is closed no reports arrive and the monitor simply holds
+  // its last frame instead of playing on its own and drifting.
+  useEffect(() => {
+    if (!isSyncedVideo) return;
+    const unsub = window.api?.onVideoTime((currentTime, duration, playing) => {
+      const el = monitorVideoRef.current;
+      if (!el) return;
+      el.muted = true;
+      const action = decideMonitorSync(el.currentTime, currentTime, playing, duration);
+      if (action.seekTo !== undefined && Math.abs(el.currentTime - action.seekTo) > 0.05) {
+        try {
+          el.currentTime = action.seekTo;
+        } catch {
+          // Metadata not loaded yet; the next report will retry the seek.
+        }
+      }
+      if (action.playing && (el.paused || action.seekTo !== undefined)) {
+        el.play().catch(() => {});
+      } else if (!action.playing && !el.paused) {
+        el.pause();
+      }
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+    // monitorVideoRef is stable (prop ref or internal ref)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSyncedVideo, cue?.id, cue?.mediaPath]);
 
   // 1. EMPTY / NO CUE
   if (!cue) {
@@ -308,10 +352,10 @@ export const CueRenderer: React.FC<CueRendererProps> = ({
         }}
       >
         <video
-          ref={videoRef}
+          ref={monitorVideoRef}
           src={formattedUrl}
           controls={false}
-          muted={mode === 'preview' ? true : videoMuted}
+          muted={mode === 'preview' || mode === 'live' || syncToLiveOutput ? true : videoMuted}
           autoPlay={mode === 'output' ? videoPlaying : false}
           loop={cue.loop ?? videoLoop}
           style={{

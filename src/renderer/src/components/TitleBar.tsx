@@ -12,8 +12,9 @@ export const TitleBar: React.FC = () => {
   const [maximized, setMaximized] = useState(false);
 
   useEffect(() => {
-    window.api?.isMaximized().then(setMaximized);
-    window.api?.onMaximizeChange(setMaximized);
+    window.api?.isMaximized().then(setMaximized).catch(() => {});
+    const unbind = window.api?.onMaximizeChange(setMaximized);
+    return () => { if (typeof unbind === 'function') unbind(); };
   }, []);
 
   const handleMinimize = useCallback(() => window.api?.minimize(), []);

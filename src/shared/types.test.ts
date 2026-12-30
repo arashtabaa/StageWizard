@@ -7,6 +7,8 @@ import {
   Cue,
   ProjectFile,
   IPC,
+  sanitizeSettings,
+  mergeProjectSettings,
 } from './types';
 import enLocale from './locales/en.json';
 import faLocale from './locales/fa.json';
@@ -198,3 +200,39 @@ describe('UI Copy Cleanliness (No AI Artifacts)', () => {
   });
 });
 
+
+describe('Settings persistence helpers', () => {
+  it('sanitizeSettings drops junk and unknown keys, keeps valid ones', () => {
+    expect(sanitizeSettings(null)).toEqual({});
+    expect(sanitizeSettings('corrupt')).toEqual({});
+    expect(sanitizeSettings([1, 2])).toEqual({});
+    expect(
+      sanitizeSettings({
+        language: 'en',
+        theme: 'neon',
+        defaultBGMVolume: 7,
+        fadeDuration: 'fast',
+        autoSave: false,
+        unknownKey: true,
+      })
+    ).toEqual({ language: 'en', autoSave: false });
+  });
+
+  it('project show settings apply, but global preferences (language) win', () => {
+    const merged = mergeProjectSettings(
+      { language: 'en', theme: 'light', autoSave: false },
+      { language: 'fa', theme: 'dark', defaultTransition: 'fade', defaultBGMVolume: 0.2 }
+    );
+    expect(merged.language).toBe('en');
+    expect(merged.theme).toBe('light');
+    expect(merged.autoSave).toBe(false);
+    expect(merged.defaultTransition).toBe('fade');
+    expect(merged.defaultBGMVolume).toBe(0.2);
+  });
+
+  it('mergeProjectSettings survives a corrupt project settings value', () => {
+    const merged = mergeProjectSettings({ language: 'en' }, 'junk');
+    expect(merged.language).toBe('en');
+    expect(merged.defaultTransition).toBe(DEFAULT_SETTINGS.defaultTransition);
+  });
+});

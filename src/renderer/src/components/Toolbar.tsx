@@ -129,7 +129,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       <button
         className="toolbar__btn toolbar__btn--live"
         onClick={() => {
-          const targetId = previewCueId || selectedCueId || (cues.length > 0 ? cues[0].id : undefined);
+          const stagedId = useStore.getState().stagedCueId;
+          const targetId = stagedId || previewCueId || selectedCueId || (cues.length > 0 ? cues[0].id : undefined);
           goLive(targetId);
         }}
         disabled={!hasCues}

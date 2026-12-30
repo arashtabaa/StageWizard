@@ -13,6 +13,8 @@ import { UnsavedChangesDialog } from './src/components/UnsavedChangesDialog';
 import { CueEditorDialog } from './src/components/CueEditorDialog';
 import { SettingsDialog } from './src/components/SettingsDialog';
 import { AboutDialog } from './src/components/AboutDialog';
+import { UpdateDialog } from './src/components/UpdateDialog';
+import { UpdateInfo } from '@shared/update';
 import { TestCenterDialog } from './src/components/TestCenterDialog';
 import { DisplaySelectorDialog } from './src/components/DisplaySelectorDialog';
 import { useLocale } from './src/hooks/useLocale';
@@ -53,6 +55,9 @@ export const App: React.FC = () => {
   const [showAbout, setShowAbout] = useState(false);
   const [showTestCenter, setShowTestCenter] = useState(false);
   const [showDisplayPicker, setShowDisplayPicker] = useState(false);
+  const [showUpdate, setShowUpdate] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [updateAutoInstall, setUpdateAutoInstall] = useState(false);
 
   // Resizable Sidebar State (persisted in localStorage, default 340px)
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
@@ -104,23 +109,24 @@ export const App: React.FC = () => {
   // Sync displays and output status on mount
   useEffect(() => {
     window.api?.getDisplays().then(setDisplays).catch(() => {});
-    window.api?.onDisplayChanged(() => {
+    const unbindDisplayChanged = window.api?.onDisplayChanged(() => {
       window.api?.getDisplays().then(setDisplays).catch(() => {});
     });
 
-    window.api?.onOutputStatus((open) => {
+    const unbindOutputStatus = window.api?.onOutputStatus((open) => {
       setOutputOpen(open);
     });
 
-    // Initial settings & locale
+    // Initial global settings & locale (persisted in userData across
+    // launches). Applied without re-persisting and without marking the
+    // project modified.
     window.api
       ?.getSettings()
       .then((st) => {
+        if (!st) return;
+        useStore.getState().setSettings(st, { persistGlobal: false, markModified: false });
         if (st.language) {
           setLocale(st.language);
-        }
-        if (st.theme || st.accentColor) {
-          useStore.getState().setSettings(st);
         }
         if (st.outputDisplayId !== undefined && st.outputDisplayId !== null) {
           useStore.getState().setSelectedDisplay(st.outputDisplayId);
@@ -143,7 +149,7 @@ export const App: React.FC = () => {
     // Listen to global shortcuts forwarded by main process
     const unbindLive = window.api?.onGoLive(() => {
       const state = useStore.getState();
-      const targetId = state.previewCueId || state.selectedCueId || (state.cues.length > 0 ? state.cues[0].id : undefined);
+      const targetId = state.stagedCueId || state.previewCueId || state.selectedCueId || (state.cues.length > 0 ? state.cues[0].id : undefined);
       state.goLive(targetId);
     });
     const unbindPrev = window.api?.onPrevCue(() => {
@@ -160,13 +166,40 @@ export const App: React.FC = () => {
     });
 
     // Video ended callback from output window
+    const unbindRecovery = window.api?.onRecoveryAvailable?.((recovery) => {
+      if (recovery && recovery.cues.length > 0) {
+        const accept = window.confirm('A recovery project from a previous session was found. Restore it?');
+        if (accept) {
+          useStore.getState().loadProject(recovery);
+          useStore.getState().setModified(true);
+        }
+      }
+    });
+
+    // Automatic update check result (silent in main unless an update exists)
+    const unbindUpdateEvent = window.api?.onUpdateEvent((event) => {
+      if (event.type === 'available') {
+        setUpdateInfo(event.info);
+        setUpdateAutoInstall(false);
+        setShowUpdate(true);
+      }
+    });
+
     const unbindVideoEnded = window.api?.onVideoEnded(() => {
       const state = useStore.getState();
+      // Blackout pauses the video, so an ended event here is a race from
+      // just before blackout: never advance or run follow-actions unseen.
+      if (state.blackout) return;
       const current = state.cues.find((c) => c.id === state.liveCueId);
       if (!current) return;
 
+      const goNextLive = () => {
+        const idx = state.cues.findIndex((c) => c.id === current.id);
+        const next = idx >= 0 ? state.cues[idx + 1] : undefined;
+        if (next) state.goLive(next.id);
+      };
       if (current.videoEndBehavior === 'advance') {
-        state.nextCue();
+        goNextLive();
       } else if (current.videoEndBehavior === 'return-default') {
         const defImg = state.settings.defaultReturnImagePath;
         if (defImg) {
@@ -175,13 +208,18 @@ export const App: React.FC = () => {
           window.api?.showBlack();
         }
       } else if (current.videoEndBehavior === 'follow-action') {
-        if (current.followAction?.action === 'next') {
-          state.nextCue();
-        } else if (current.followAction?.action === 'cue' && current.followAction.targetCueId) {
-          state.goLive(current.followAction.targetCueId);
-        } else if (current.followAction?.action === 'black') {
-          window.api?.showBlack();
-        }
+        const follow = current.followAction;
+        const runFollow = () => {
+          if (useStore.getState().blackout) return;
+          if (follow?.action === 'next') goNextLive();
+          else if (follow?.action === 'cue' && follow.targetCueId) state.goLive(follow.targetCueId);
+          else if (follow?.action === 'black') window.api?.showBlack();
+          else if (follow?.action === 'pause-bgm') state.setBGMState({ playing: false });
+          else if (follow?.action === 'resume-bgm') state.setBGMState({ playing: true });
+          else if (follow?.action === 'stop-bgm') state.setBGMState({ playing: false, elapsed: 0 });
+        };
+        if (follow?.delayMs && follow.delayMs > 0) window.setTimeout(runFollow, follow.delayMs);
+        else runFollow();
       }
 
       // Handle configurable BGM behavior on video end
@@ -201,12 +239,17 @@ export const App: React.FC = () => {
     });
 
     return () => {
+      if (typeof unbindDisplayChanged === 'function') unbindDisplayChanged();
+      if (typeof unbindOutputStatus === 'function') unbindOutputStatus();
+      if (typeof unbindSetDisplay === 'function') unbindSetDisplay();
       unbindLive?.();
       unbindPrev?.();
       unbindNext?.();
       unbindFreeze?.();
       unbindBlackout?.();
       unbindVideoEnded?.();
+      if (typeof unbindUpdateEvent === 'function') unbindUpdateEvent();
+      if (typeof unbindRecovery === 'function') unbindRecovery();
     };
   }, []);
 
@@ -236,6 +279,7 @@ export const App: React.FC = () => {
 
   // Ref to track last sent visual output key and avoid restarting playing video/media on state updates
   const lastSentVisualKeyRef = useRef<string | null>(null);
+  const pendingRecentPathRef = useRef<string | undefined>(undefined);
 
   // Sync Live Cue changes to Output Window
   useEffect(() => {
@@ -268,12 +312,14 @@ export const App: React.FC = () => {
       return;
     }
 
+    const transition = settings.transitionsEnabled ? currentLive.transition : 'cut';
+    const transitionDuration = settings.transitionsEnabled ? currentLive.transitionDuration : 0;
     switch (currentLive.type) {
       case 'image': {
         const imageKey = `image:${currentLive.id}:${currentLive.mediaPath}:${currentLive.imageFit || 'fit'}`;
         if (lastSentVisualKeyRef.current !== imageKey) {
           lastSentVisualKeyRef.current = imageKey;
-          window.api.showImage(currentLive.mediaPath, currentLive.imageFit || 'fit');
+          window.api.showImage(currentLive.mediaPath, currentLive.imageFit || 'fit', transition, transitionDuration);
         }
         break;
       }
@@ -298,6 +344,8 @@ export const App: React.FC = () => {
             volume: currentLive.volume,
             loop: currentLive.loop,
             endBehavior: currentLive.videoEndBehavior,
+            transition,
+            transitionDuration,
           });
         }
         break;
@@ -307,7 +355,7 @@ export const App: React.FC = () => {
         if (lastSentVisualKeyRef.current !== textKey) {
           lastSentVisualKeyRef.current = textKey;
           if (currentLive.textConfig) {
-            window.api.showText(currentLive.textConfig);
+            window.api.showText(currentLive.textConfig, transition, transitionDuration);
           } else {
             window.api.showText({
               title: currentLive.title,
@@ -317,15 +365,17 @@ export const App: React.FC = () => {
               fontSize: 48,
               textColor: '#ffffff',
               backgroundColor: '#000000',
-            });
+            }, transition, transitionDuration);
           }
         }
         break;
       }
       case 'black':
       case 'blank': {
-        lastSentVisualKeyRef.current = 'black';
-        window.api.showBlack();
+        if (lastSentVisualKeyRef.current !== 'black') {
+          lastSentVisualKeyRef.current = 'black';
+          window.api.showBlack(transition, transitionDuration);
+        }
         break;
       }
       default:
@@ -336,13 +386,15 @@ export const App: React.FC = () => {
   // Project Handlers
   const executeNewProject = useCallback(() => {
     newProject();
+    window.api?.newProject().catch(() => {});
   }, [newProject]);
 
-  const executeOpenProject = useCallback(async () => {
+  const executeOpenProject = useCallback(async (customPath?: string) => {
     try {
-      const proj = await window.api.openProject();
+      const proj = await window.api.openProject(customPath);
       if (proj) {
         loadProject(proj);
+        if (customPath) useStore.getState().setProjectPath(customPath);
       }
     } catch (err) {
       console.error(err);
@@ -376,7 +428,7 @@ export const App: React.FC = () => {
     if (useStore.getState().modified) {
       setUnsavedChangesDialogOpen(true, 'open');
     } else {
-      executeOpenProject();
+      executeOpenProject(pendingRecentPathRef.current); pendingRecentPathRef.current = undefined;
     }
   }, [executeOpenProject, setUnsavedChangesDialogOpen]);
 
@@ -387,6 +439,23 @@ export const App: React.FC = () => {
       window.api?.close();
     }
   }, [setUnsavedChangesDialogOpen]);
+
+  // Updating restarts the app: route through the unsaved-changes flow first
+  // so a project is never lost to an update.
+  const handleRequestUpdateInstall = useCallback((info: UpdateInfo): boolean => {
+    if (useStore.getState().modified) {
+      setUpdateInfo(info);
+      setShowUpdate(false);
+      setUnsavedChangesDialogOpen(true, 'update');
+      return false;
+    }
+    return true;
+  }, [setUnsavedChangesDialogOpen]);
+
+  const reopenUpdateAfterDirty = useCallback((autoInstall: boolean) => {
+    setUpdateAutoInstall(autoInstall);
+    setShowUpdate(true);
+  }, []);
 
   // Unsaved changes confirmation handlers
   const handleConfirmSave = useCallback(async () => {
@@ -399,11 +468,13 @@ export const App: React.FC = () => {
     if (action === 'new') {
       executeNewProject();
     } else if (action === 'open') {
-      executeOpenProject();
+      executeOpenProject(pendingRecentPathRef.current); pendingRecentPathRef.current = undefined;
     } else if (action === 'exit') {
       window.api?.forceClose();
+    } else if (action === 'update') {
+      reopenUpdateAfterDirty(true);
     }
-  }, [handleSaveProject, setUnsavedChangesDialogOpen, executeNewProject, executeOpenProject]);
+  }, [handleSaveProject, setUnsavedChangesDialogOpen, executeNewProject, executeOpenProject, reopenUpdateAfterDirty]);
 
   const handleConfirmDiscard = useCallback(() => {
     const action = useStore.getState().pendingDirtyAction;
@@ -412,15 +483,23 @@ export const App: React.FC = () => {
     if (action === 'new') {
       executeNewProject();
     } else if (action === 'open') {
-      executeOpenProject();
+      executeOpenProject(pendingRecentPathRef.current); pendingRecentPathRef.current = undefined;
     } else if (action === 'exit') {
       window.api?.forceClose();
+    } else if (action === 'update') {
+      reopenUpdateAfterDirty(true);
     }
-  }, [setUnsavedChangesDialogOpen, executeNewProject, executeOpenProject]);
+  }, [setUnsavedChangesDialogOpen, executeNewProject, executeOpenProject, reopenUpdateAfterDirty]);
 
   const handleCancelDirty = useCallback(() => {
+    pendingRecentPathRef.current = undefined;
+    const action = useStore.getState().pendingDirtyAction;
     setUnsavedChangesDialogOpen(false, null);
-  }, [setUnsavedChangesDialogOpen]);
+    if (action === 'update') {
+      // Back to the update dialog without installing.
+      reopenUpdateAfterDirty(false);
+    }
+  }, [setUnsavedChangesDialogOpen, reopenUpdateAfterDirty]);
 
   const handleAddCue = useCallback(() => {
     addCue('image', `Cue ${cues.length + 1}`);
@@ -435,8 +514,8 @@ export const App: React.FC = () => {
           const name = parts[parts.length - 1];
           const ext = name.split('.').pop()?.toLowerCase();
           let type: 'image' | 'video' | 'audio' = 'image';
-          if (ext === 'mp4' || ext === 'webm') type = 'video';
-          else if (ext === 'mp3' || ext === 'wav' || ext === 'm4a') type = 'audio';
+          if (['mp4', 'webm', 'mov', 'avi', 'mkv', 'm4v', 'ogv'].includes(ext || '')) type = 'video';
+          else if (['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'wma', 'opus'].includes(ext || '')) type = 'audio';
 
           addCue(type, name, file);
         });
@@ -460,6 +539,7 @@ export const App: React.FC = () => {
       const res = await window.api.importPortableProject();
       if (res && res.project) {
         loadProject(res.project);
+        useStore.getState().setProjectPath(res.projectPath);
       }
     } catch (err) {
       console.error('Portable import failed:', err);
@@ -480,7 +560,12 @@ export const App: React.FC = () => {
           handleSaveProject();
           break;
         case 'save-project-as':
-          window.api.saveProjectAs(getProjectData());
+          window.api.saveProjectAs(getProjectData()).then((savedPath) => {
+            if (savedPath) {
+              useStore.getState().setProjectPath(savedPath);
+              setModified(false);
+            }
+          }).catch((err) => console.error(err));
           break;
         case 'export-portable':
           handleExportPortable();
@@ -496,6 +581,40 @@ export const App: React.FC = () => {
           break;
         case 'add-cue':
           handleAddCue();
+          break;
+        case 'duplicate-cue': {
+          const id = useStore.getState().selectedCueId;
+          if (id) useStore.getState().duplicateCue(id);
+          break;
+        }
+        case 'remove-cue': {
+          const st = useStore.getState();
+          const ids = st.selectedCueIds.length > 0 ? [...st.selectedCueIds] : st.selectedCueId ? [st.selectedCueId] : [];
+          ids.forEach((id) => useStore.getState().removeCue(id));
+          break;
+        }
+        case 'move-cue-up': {
+          const id = useStore.getState().selectedCueId;
+          if (id) useStore.getState().moveCue(id, 'up');
+          break;
+        }
+        case 'move-cue-down': {
+          const id = useStore.getState().selectedCueId;
+          if (id) useStore.getState().moveCue(id, 'down');
+          break;
+        }
+        case 'toggle-sidebar':
+          useStore.getState().toggleSidebar();
+          break;
+        case 'toggle-preview':
+          useStore.getState().togglePreview();
+          break;
+        case 'reset-layout':
+          handleResetSidebarWidth();
+          break;
+        case 'open-test-center':
+        case 'keyboard-shortcuts':
+          setShowTestCenter(true);
           break;
         case 'go-live':
           goLive();
@@ -546,6 +665,11 @@ export const App: React.FC = () => {
         case 'about':
           setShowAbout(true);
           break;
+        case 'check-updates':
+          setUpdateInfo(null);
+          setUpdateAutoInstall(false);
+          setShowUpdate(true);
+          break;
         case 'theme-dark':
         case 'theme-midnight':
         case 'theme-graphite':
@@ -553,7 +677,6 @@ export const App: React.FC = () => {
         case 'theme-system': {
           const selectedTheme = action.replace('theme-', '') as any;
           useStore.getState().setSettings({ theme: selectedTheme });
-          window.api?.setSettings({ ...useStore.getState().settings, theme: selectedTheme });
           break;
         }
         default:
@@ -570,6 +693,8 @@ export const App: React.FC = () => {
       getProjectData,
       handleImportMedia,
       handleAddCue,
+      handleResetSidebarWidth,
+      setModified,
       goLive,
       prevCue,
       nextCue,
@@ -579,6 +704,36 @@ export const App: React.FC = () => {
       toggleBlackout,
     ]
   );
+
+  // Autosave recovery snapshot while there are unsaved changes
+  useEffect(() => {
+    if (!settings.autoSave) return;
+    const intervalMs = Math.max(10, settings.autoSaveInterval || 60) * 1000;
+    const timer = window.setInterval(() => {
+      const st = useStore.getState();
+      if (st.modified) {
+        window.api?.saveRecovery(st.getProjectData()).catch(() => {});
+      }
+    }, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [settings.autoSave, settings.autoSaveInterval]);
+
+  useEffect(() => {
+    const unbind = window.api?.onMenuAction((action) => {
+      if (action.startsWith('open-recent:')) {
+        const recentPath = action.slice('open-recent:'.length);
+        if (useStore.getState().modified) {
+          pendingRecentPathRef.current = recentPath;
+          setUnsavedChangesDialogOpen(true, 'open');
+        } else {
+          executeOpenProject(recentPath);
+        }
+        return;
+      }
+      handleMenuAction(action);
+    });
+    return () => { if (typeof unbind === 'function') unbind(); };
+  }, [handleMenuAction, executeOpenProject, setUnsavedChangesDialogOpen]);
 
   return (
     <div className="app-layout">
@@ -652,7 +807,28 @@ export const App: React.FC = () => {
 
       {editingCue && <CueEditorDialog cue={editingCue} onClose={() => setEditingCue(null)} />}
       {showSettings && <SettingsDialog onClose={() => setShowSettings(false)} />}
-      {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
+      {showAbout && (
+        <AboutDialog
+          onClose={() => setShowAbout(false)}
+          onCheckUpdates={() => {
+            setShowAbout(false);
+            setUpdateInfo(null);
+            setUpdateAutoInstall(false);
+            setShowUpdate(true);
+          }}
+        />
+      )}
+      {showUpdate && (
+        <UpdateDialog
+          initialInfo={updateInfo}
+          autoInstall={updateAutoInstall}
+          onClose={() => {
+            setShowUpdate(false);
+            setUpdateAutoInstall(false);
+          }}
+          onRequestInstall={handleRequestUpdateInstall}
+        />
+      )}
       {showTestCenter && <TestCenterDialog onClose={() => setShowTestCenter(false)} />}
       {showDisplayPicker && <DisplaySelectorDialog onClose={() => setShowDisplayPicker(false)} />}
     </div>

@@ -2,6 +2,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import {
   IPC,
+  TransitionType,
   DisplayInfo,
   ProjectFile,
   ProjectSettings,
@@ -16,6 +17,12 @@ import {
   CueType,
   MediaDiagnosticResult,
 } from '../shared/types';
+import {
+  UpdateCheckResult,
+  UpdateInstallResult,
+  UpdateInfo,
+  UpdateProgress,
+} from '../shared/update';
 
 const api = {
   // Window controls
@@ -79,8 +86,8 @@ const api = {
   },
 
   // Output commands
-  showImage: (path: string, fitMode: ImageFitMode): void => {
-    ipcRenderer.send(IPC.OUTPUT_SHOW_IMAGE, path, fitMode);
+  showImage: (path: string, fitMode: ImageFitMode, transition?: TransitionType, transitionDuration?: number): void => {
+    ipcRenderer.send(IPC.OUTPUT_SHOW_IMAGE, path, fitMode, transition, transitionDuration);
   },
   showVideo: (
     path: string,
@@ -88,15 +95,17 @@ const api = {
       volume?: number;
       loop?: boolean;
       endBehavior?: VideoEndBehavior;
+      transition?: TransitionType;
+      transitionDuration?: number;
     }
   ): void => {
     ipcRenderer.send(IPC.OUTPUT_SHOW_VIDEO, path, options);
   },
-  showText: (config: TextConfig): void => {
-    ipcRenderer.send(IPC.OUTPUT_SHOW_TEXT, config);
+  showText: (config: TextConfig, transition?: TransitionType, transitionDuration?: number): void => {
+    ipcRenderer.send(IPC.OUTPUT_SHOW_TEXT, config, transition, transitionDuration);
   },
-  showBlack: (): void => {
-    ipcRenderer.send(IPC.OUTPUT_SHOW_BLACK);
+  showBlack: (transition?: TransitionType, transitionDuration?: number): void => {
+    ipcRenderer.send(IPC.OUTPUT_SHOW_BLACK, transition, transitionDuration);
   },
   freeze: (): void => {
     ipcRenderer.send(IPC.OUTPUT_FREEZE);
@@ -129,9 +138,9 @@ const api = {
     ipcRenderer.on(IPC.OUTPUT_VIDEO_ENDED, handler);
     return () => ipcRenderer.removeListener(IPC.OUTPUT_VIDEO_ENDED, handler);
   },
-  onVideoTime: (callback: (current: number, duration: number) => void): (() => void) => {
-    const handler = (_event: Electron.IpcRendererEvent, current: number, duration: number) =>
-      callback(current, duration);
+  onVideoTime: (callback: (current: number, duration: number, playing: boolean) => void): (() => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, current: number, duration: number, playing: boolean) =>
+      callback(current, duration, playing === true);
     ipcRenderer.on(IPC.OUTPUT_VIDEO_TIME, handler);
     return () => ipcRenderer.removeListener(IPC.OUTPUT_VIDEO_TIME, handler);
   },
@@ -140,8 +149,8 @@ const api = {
   newProject: (): Promise<boolean> => {
     return ipcRenderer.invoke(IPC.PROJECT_NEW);
   },
-  openProject: (): Promise<ProjectFile | null> => {
-    return ipcRenderer.invoke(IPC.PROJECT_OPEN);
+  openProject: (customPath?: string): Promise<ProjectFile | null> => {
+    return ipcRenderer.invoke(IPC.PROJECT_OPEN, customPath);
   },
   saveProject: (data: ProjectFile): Promise<boolean> => {
     return ipcRenderer.invoke(IPC.PROJECT_SAVE, data);
@@ -158,6 +167,14 @@ const api = {
   getRecentProjects: (): Promise<string[]> => {
     return ipcRenderer.invoke(IPC.PROJECT_GET_RECENT);
   },
+  saveRecovery: (data: ProjectFile): Promise<boolean> => {
+    return ipcRenderer.invoke('project:save-recovery', data);
+  },
+  onRecoveryAvailable: (callback: (project: ProjectFile) => void): (() => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, project: ProjectFile) => callback(project);
+    ipcRenderer.on('project:recovery-available', handler);
+    return () => ipcRenderer.removeListener('project:recovery-available', handler);
+  },
   onProjectLoaded: (callback: (project: ProjectFile) => void): (() => void) => {
     const handler = (_event: Electron.IpcRendererEvent, project: ProjectFile) => callback(project);
     ipcRenderer.on(IPC.PROJECT_LOADED, handler);
@@ -171,8 +188,8 @@ const api = {
   checkMedia: (path: string): Promise<MediaCheckResult> => {
     return ipcRenderer.invoke(IPC.CHECK_MEDIA, path);
   },
-  checkAllMedia: (cues: Cue[]): Promise<MediaCheckReport> => {
-    return ipcRenderer.invoke(IPC.CHECK_ALL_MEDIA, cues);
+  checkAllMedia: (cues: Cue[], bgmTracks?: unknown[]): Promise<MediaCheckReport> => {
+    return ipcRenderer.invoke(IPC.CHECK_ALL_MEDIA, cues, bgmTracks);
   },
   resolveMediaPath: (): Promise<string | null> => {
     return ipcRenderer.invoke(IPC.RESOLVE_MEDIA_PATH);
@@ -258,6 +275,33 @@ const api = {
     options: Electron.SaveDialogOptions
   ): Promise<Electron.SaveDialogReturnValue> => {
     return ipcRenderer.invoke(IPC.SHOW_SAVE_DIALOG, options);
+  },
+
+  // Updates (main owns the download URL; renderer only asks)
+  checkForUpdates: (): Promise<UpdateCheckResult> => {
+    return ipcRenderer.invoke(IPC.UPDATE_CHECK);
+  },
+  downloadAndInstallUpdate: (): Promise<UpdateInstallResult> => {
+    return ipcRenderer.invoke(IPC.UPDATE_DOWNLOAD_INSTALL);
+  },
+  cancelUpdateDownload: (): void => {
+    ipcRenderer.send(IPC.UPDATE_CANCEL_DOWNLOAD);
+  },
+  onUpdateEvent: (
+    callback: (
+      event:
+        | { type: 'available'; info: UpdateInfo }
+        | { type: 'progress'; progress: UpdateProgress }
+    ) => void
+  ): (() => void) => {
+    const handler = (
+      _event: Electron.IpcRendererEvent,
+      payload:
+        | { type: 'available'; info: UpdateInfo }
+        | { type: 'progress'; progress: UpdateProgress }
+    ) => callback(payload);
+    ipcRenderer.on(IPC.UPDATE_EVENT, handler);
+    return () => ipcRenderer.removeListener(IPC.UPDATE_EVENT, handler);
   },
 
   // Display changed

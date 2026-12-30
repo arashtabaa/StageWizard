@@ -39,6 +39,7 @@ export const OutputApp: React.FC = () => {
   const [isBlackout, setIsBlackout] = useState(false);
   const [isFrozen, setIsFrozen] = useState(false);
   const frozenRef = useRef(false);
+  const blackoutRef = useRef(false);
   const pendingStateRef = useRef<OutputContentState | null>(null);
 
   // Identify overlay
@@ -47,6 +48,7 @@ export const OutputApp: React.FC = () => {
   // Video handle
   const videoHandleRef = useRef<VideoDisplayHandle | null>(null);
   const videoWasPlayingBeforeFreezeRef = useRef(false);
+  const videoWasPlayingBeforeBlackoutRef = useRef(false);
 
   // Keep frozenRef in sync
   useEffect(() => {
@@ -199,10 +201,11 @@ export const OutputApp: React.FC = () => {
     if (api.onFreeze) {
       unsubs.push(
         api.onFreeze(() => {
+          frozenRef.current = true;
           setIsFrozen(true);
           if (videoHandleRef.current) {
+            videoWasPlayingBeforeFreezeRef.current = videoHandleRef.current.isPlaying();
             videoHandleRef.current.pause();
-            videoWasPlayingBeforeFreezeRef.current = true;
           }
         })
       );
@@ -212,32 +215,54 @@ export const OutputApp: React.FC = () => {
     if (api.onUnfreeze) {
       unsubs.push(
         api.onUnfreeze(() => {
+          frozenRef.current = false;
           setIsFrozen(false);
+          const wasPlaying = videoWasPlayingBeforeFreezeRef.current;
+          videoWasPlayingBeforeFreezeRef.current = false;
           if (pendingStateRef.current) {
             setContentState(pendingStateRef.current);
             pendingStateRef.current = null;
-          } else if (videoWasPlayingBeforeFreezeRef.current && videoHandleRef.current) {
+          } else if (wasPlaying && blackoutRef.current) {
+            // Still blacked out: hand the resume duty to blackout restore.
+            videoWasPlayingBeforeBlackoutRef.current = true;
+          } else if (wasPlaying && videoHandleRef.current) {
             videoHandleRef.current.play();
-            videoWasPlayingBeforeFreezeRef.current = false;
           }
         })
       );
     }
 
-    // 7. Blackout
+    // 7. Blackout: not just a black overlay. The live video (and its audio)
+    // pauses, so it cannot end or fire follow-actions unseen. Background
+    // music lives in the operator window and deliberately keeps playing.
     if (api.onBlackout) {
       unsubs.push(
         api.onBlackout(() => {
+          if (!blackoutRef.current && videoHandleRef.current) {
+            videoWasPlayingBeforeBlackoutRef.current = videoHandleRef.current.isPlaying();
+            videoHandleRef.current.pause();
+          }
+          blackoutRef.current = true;
           setIsBlackout(true);
         })
       );
     }
 
-    // 8. Restore (un-blackout)
+    // 8. Restore (un-blackout): resume only if it was playing before, and
+    // never into a freeze hold.
     if (api.onRestore) {
       unsubs.push(
         api.onRestore(() => {
+          blackoutRef.current = false;
           setIsBlackout(false);
+          const wasPlaying = videoWasPlayingBeforeBlackoutRef.current;
+          videoWasPlayingBeforeBlackoutRef.current = false;
+          if (wasPlaying && frozenRef.current) {
+            // Still held: hand the resume duty to unfreeze.
+            videoWasPlayingBeforeFreezeRef.current = true;
+          } else if (wasPlaying && videoHandleRef.current) {
+            videoHandleRef.current.play();
+          }
         })
       );
     }
@@ -273,6 +298,16 @@ export const OutputApp: React.FC = () => {
       unsubs.push(
         api.onVideoControl((action, value) => {
           if (!videoHandleRef.current) return;
+          if (frozenRef.current && action !== 'pause') return;
+          if (
+            blackoutRef.current &&
+            action !== 'pause' &&
+            action !== 'volume' &&
+            action !== 'mute' &&
+            action !== 'unmute'
+          ) {
+            return;
+          }
           switch (action) {
             case 'play':
               videoHandleRef.current.play();
@@ -333,6 +368,15 @@ export const OutputApp: React.FC = () => {
       });
     };
   }, [applyOrQueueContent]);
+
+  useEffect(() => {
+    if (!isBlackout) return;
+    const handle = videoHandleRef.current;
+    if (handle && handle.isPlaying()) {
+      videoWasPlayingBeforeBlackoutRef.current = true;
+      handle.pause();
+    }
+  }, [isBlackout, contentState.key]);
 
   // Render the inner content element for a given state
   const renderContent = (state: OutputContentState) => {

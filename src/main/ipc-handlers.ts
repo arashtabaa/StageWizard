@@ -43,6 +43,8 @@ import {
   getSettingsSync,
   startAutoSave,
   validateProjectData,
+  saveRecoveryFile,
+  clearRecoveryFile,
   exportPortableProject,
   importPortableProject,
 } from './project';
@@ -79,7 +81,8 @@ export function registerIpcHandlers(): void {
     }
   });
 
-  ipcMain.on('window:force-close', () => {
+  ipcMain.on('window:force-close', async () => {
+    await clearRecoveryFile();
     app.exit(0);
   });
 
@@ -140,46 +143,48 @@ export function registerIpcHandlers(): void {
   });
 
   // ─── 4. Output Commands (Operator -> Output Window) ────────
+  // Remember the last show command + freeze/blackout so a (re)opened
+  // output window can be resynced on OUTPUT_READY instead of staying black.
+  let lastShowCommand: { channel: string; args: unknown[] } | null = null;
+  let isOutputFrozen = false;
+  const sendToOutput = (channel: string, ...args: unknown[]) => {
+    const outWin = getOutputWindow();
+    if (outWin && !outWin.isDestroyed()) outWin.webContents.send(channel, ...args);
+  };
   ipcMain.on(
     IPC.OUTPUT_SHOW_IMAGE,
     (_event, pathVal: unknown, fitMode: unknown, transition?: unknown, transitionDuration?: unknown) => {
-      const outWin = getOutputWindow();
-      if (!outWin || outWin.isDestroyed()) return;
       if (typeof pathVal !== 'string') return;
 
       const validFit = (['fit', 'fill', 'stretch', 'actual'] as ImageFitMode[]).includes(fitMode as ImageFitMode)
         ? (fitMode as ImageFitMode)
         : 'fit';
 
-      outWin.webContents.send(IPC.OUTPUT_SHOW_IMAGE, pathVal, validFit, transition, transitionDuration);
+      lastShowCommand = { channel: IPC.OUTPUT_SHOW_IMAGE, args: [pathVal, validFit, transition, transitionDuration] };
+      sendToOutput(IPC.OUTPUT_SHOW_IMAGE, pathVal, validFit, transition, transitionDuration);
     }
   );
 
   ipcMain.on(IPC.OUTPUT_SHOW_VIDEO, (_event, pathVal: unknown, options?: unknown) => {
-    const outWin = getOutputWindow();
-    if (!outWin || outWin.isDestroyed()) return;
     if (typeof pathVal !== 'string') return;
-
-    outWin.webContents.send(IPC.OUTPUT_SHOW_VIDEO, pathVal, options);
+    lastShowCommand = { channel: IPC.OUTPUT_SHOW_VIDEO, args: [pathVal, options] };
+    sendToOutput(IPC.OUTPUT_SHOW_VIDEO, pathVal, options);
   });
 
   ipcMain.on(
     IPC.OUTPUT_SHOW_TEXT,
     (_event, config: unknown, transition?: unknown, transitionDuration?: unknown) => {
-      const outWin = getOutputWindow();
-      if (!outWin || outWin.isDestroyed()) return;
       if (!config || typeof config !== 'object') return;
-
-      outWin.webContents.send(IPC.OUTPUT_SHOW_TEXT, config as TextConfig, transition, transitionDuration);
+      lastShowCommand = { channel: IPC.OUTPUT_SHOW_TEXT, args: [config as TextConfig, transition, transitionDuration] };
+      sendToOutput(IPC.OUTPUT_SHOW_TEXT, config as TextConfig, transition, transitionDuration);
     }
   );
 
   ipcMain.on(
     IPC.OUTPUT_SHOW_BLACK,
     (_event, transition?: unknown, transitionDuration?: unknown) => {
-      const outWin = getOutputWindow();
-      if (!outWin || outWin.isDestroyed()) return;
-      outWin.webContents.send(IPC.OUTPUT_SHOW_BLACK, transition, transitionDuration);
+      lastShowCommand = { channel: IPC.OUTPUT_SHOW_BLACK, args: [transition, transitionDuration] };
+      sendToOutput(IPC.OUTPUT_SHOW_BLACK, transition, transitionDuration);
     }
   );
 
@@ -187,6 +192,7 @@ export function registerIpcHandlers(): void {
   let isOutputBlackout = false;
 
   ipcMain.on(IPC.OUTPUT_FREEZE, () => {
+    isOutputFrozen = true;
     const outWin = getOutputWindow();
     if (outWin && !outWin.isDestroyed()) {
       outWin.webContents.send(IPC.OUTPUT_FREEZE);
@@ -194,6 +200,7 @@ export function registerIpcHandlers(): void {
   });
 
   ipcMain.on(IPC.OUTPUT_UNFREEZE, () => {
+    isOutputFrozen = false;
     const outWin = getOutputWindow();
     if (outWin && !outWin.isDestroyed()) {
       outWin.webContents.send(IPC.OUTPUT_UNFREEZE);
@@ -252,17 +259,21 @@ export function registerIpcHandlers(): void {
     }
   });
 
-  ipcMain.on(IPC.OUTPUT_VIDEO_TIME, (_event, current: unknown, duration: unknown) => {
+  ipcMain.on(IPC.OUTPUT_VIDEO_TIME, (_event, current: unknown, duration: unknown, playing: unknown) => {
     const opWin = getOperatorWindow();
     if (opWin && !opWin.isDestroyed()) {
-      opWin.webContents.send(IPC.OUTPUT_VIDEO_TIME, current, duration);
+      opWin.webContents.send(IPC.OUTPUT_VIDEO_TIME, current, duration, playing === true);
     }
   });
 
   ipcMain.on(IPC.OUTPUT_READY, () => {
     const outWin = getOutputWindow();
-    if (outWin && !outWin.isDestroyed() && isOutputBlackout) {
-      outWin.webContents.send(IPC.OUTPUT_BLACKOUT);
+    if (outWin && !outWin.isDestroyed()) {
+      if (lastShowCommand) {
+        outWin.webContents.send(lastShowCommand.channel, ...lastShowCommand.args);
+      }
+      if (isOutputFrozen) outWin.webContents.send(IPC.OUTPUT_FREEZE);
+      if (isOutputBlackout) outWin.webContents.send(IPC.OUTPUT_BLACKOUT);
     }
     const opWin = getOperatorWindow();
     if (opWin && !opWin.isDestroyed()) {
@@ -349,8 +360,8 @@ export function registerIpcHandlers(): void {
     }
 
     try {
-      await saveProjectFile(result.filePath, data);
-      return result.filePath;
+      const actualPath = await saveProjectFile(result.filePath, data);
+      return actualPath;
     } catch (err) {
       console.error('Failed to save project as:', err);
       return null;
@@ -384,6 +395,12 @@ export function registerIpcHandlers(): void {
       return null;
     }
     return importPortableProject(result.filePaths[0]);
+  });
+
+  ipcMain.handle('project:save-recovery', async (_event, data: unknown) => {
+    if (!validateProjectData(data)) return false;
+    await saveRecoveryFile(data);
+    return true;
   });
 
   ipcMain.handle(IPC.PROJECT_GET_RECENT, async () => {
@@ -454,8 +471,9 @@ export function registerIpcHandlers(): void {
       // Reconfigured by caller or index.ts
     }
 
-    if ((partialSettings as Partial<ProjectSettings>).language) {
-      await updateMenuLocale((partialSettings as Partial<ProjectSettings>).language!);
+    const language = (partialSettings as Partial<ProjectSettings>).language;
+    if (language === 'fa' || language === 'en') {
+      await updateMenuLocale(language);
     }
   });
 
@@ -481,7 +499,8 @@ export function registerIpcHandlers(): void {
     return {
       appName: APP_NAME,
       appSubtitle: APP_SUBTITLE,
-      appVersion: APP_VERSION,
+      // Real packaged version (package.json), so About and the updater agree
+      appVersion: app.getVersion() || APP_VERSION,
       developer: APP_DEVELOPER,
       descriptionEn: APP_DESCRIPTION_EN,
       descriptionFa: APP_DESCRIPTION_FA,

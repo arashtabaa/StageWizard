@@ -71,7 +71,8 @@ export const LivePanel: React.FC = () => {
         duration: prev.duration > 0 ? prev.duration : visualCue.duration!,
       }));
     }
-    const unsub = window.api.onVideoTime((currentTime, duration) => {
+    const unsub = window.api.onVideoTime((currentTime, duration, playing) => {
+      setLivePlaying(playing);
       setLiveVideoTime({
         current: currentTime,
         duration: duration > 0 ? duration : (visualCue?.duration || 0),
@@ -150,26 +151,33 @@ export const LivePanel: React.FC = () => {
       return (
         <div
           className="live-preview"
-          style={{
-            backgroundColor: '#000000',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 6,
-            border: '1px solid #ef4444',
-            minHeight: 110,
-          }}
+          style={{ position: 'relative', minHeight: 110, border: '1px solid #ef4444' }}
         >
-          <IconBlackout size={28} color="#ef4444" />
-          <span style={{ color: '#ef4444', fontWeight: 700, fontSize: 11, letterSpacing: '0.05em' }}>
-            {t('live.visualBlackout') || 'VISUAL BLACKOUT ACTIVE'}
-          </span>
-          {visualCue && (
-            <span style={{ color: '#94a3b8', fontSize: 10 }}>
-              Underlying: {visualCue.title}
+          {/* Synced monitor stays mounted (video is paused by blackout) so
+              the held frame survives; the overlay hides it like the output. */}
+          {visualCue && <CueRenderer cue={visualCue} mode="live" syncToLiveOutput />}
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              backgroundColor: '#000000',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+            }}
+          >
+            <IconBlackout size={28} color="#ef4444" />
+            <span style={{ color: '#ef4444', fontWeight: 700, fontSize: 11, letterSpacing: '0.05em' }}>
+              {t('live.visualBlackout') || 'BLACKOUT ACTIVE'}
             </span>
-          )}
+            {visualCue && (
+              <span style={{ color: '#94a3b8', fontSize: 10 }}>
+                Underlying: {visualCue.title}
+              </span>
+            )}
+          </div>
         </div>
       );
     }
@@ -184,7 +192,7 @@ export const LivePanel: React.FC = () => {
             border: '1px solid #06b6d4',
           }}
         >
-          <CueRenderer cue={visualCue} mode="live" />
+          <CueRenderer cue={visualCue} mode="live" syncToLiveOutput />
           <div
             style={{
               position: 'absolute',
@@ -211,7 +219,7 @@ export const LivePanel: React.FC = () => {
     return (
       <div className="live-preview" style={{ minHeight: 110 }}>
         {visualCue ? (
-          <CueRenderer cue={visualCue} mode="live" />
+          <CueRenderer cue={visualCue} mode="live" syncToLiveOutput />
         ) : (
           <div
             style={{

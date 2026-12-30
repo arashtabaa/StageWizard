@@ -38,12 +38,14 @@
 - [The problem](#the-problem-everyone-with-a-projector-knows)
 - [Screenshots](#screenshots)
 - [Download](#download)
+- [Quick start](#quick-start)
 - [Features](#features)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Who is it for?](#who-is-it-for)
 - [FAQ](#faq)
 - [Before the event checklist](#before-the-event-checklist)
 - [Build from source](#build-from-source)
+- [Contributing](#contributing)
 - [Star history](#star-history)
 
 ---
@@ -68,18 +70,22 @@ Prepare the next cue in private, preview it, then press **Go Live (F5)**. Freeze
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/screenshots/stage-wizard-cue-groups.png" alt="Stage Wizard live event cue software operator window with grouped cues for a ceremony, dual display projector control" width="100%" />
-      <br /><sub><b>Grouped ceremony cues</b> with private preview and live controls</sub>
+      <img src="docs/screenshots/stage-wizard-operator-live.png" alt="Stage Wizard operator window during a live ceremony: grouped cues, private preview of the next cue, live program monitor, staged next cue and background music deck" width="100%" />
+      <br /><sub><b>Operator window, live show</b>: welcome slide on air, keynote previewed and staged, music playing</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/screenshots/stage-wizard-persian-rtl-operator.png" alt="Stage Wizard Persian RTL interface, bilingual projector control software for ceremonies and conferences" width="100%" />
+      <img src="docs/screenshots/stage-wizard-persian-rtl-operator.png" alt="Stage Wizard Persian RTL interface during a live ceremony, award slide on air and closing cue staged" width="100%" />
       <br /><sub><b>Full Persian RTL interface</b>, instant language switch</sub>
     </td>
   </tr>
   <tr>
-    <td align="center" colspan="2">
-      <img src="docs/screenshots/stage-wizard-operator-dark.png" alt="Stage Wizard second screen presenter software, private operator preview and clean audience output on the projector" width="72%" />
-      <br /><sub><b>Operator window</b>: your desktop stays yours, the projector stays clean</sub>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/stage-wizard-audience-output.png" alt="Audience projector output showing only the welcome slide, no desktop, no operator controls" width="100%" />
+      <br /><sub><b>Audience output</b>: the hall sees only the slide you send live</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/stage-wizard-blackout.png" alt="Stage Wizard blackout active: projector black while the operator still sees the underlying award slide and the staged closing cue" width="100%" />
+      <br /><sub><b>Blackout (F9)</b>: projector goes black, you keep full control backstage</sub>
     </td>
   </tr>
 </table>
@@ -94,6 +100,16 @@ Prepare the next cue in private, preview it, then press **Go Live (F5)**. Freeze
 One portable exe file. No installation, no admin rights, no account, works fully offline, runs from a USB stick.
 
 </div>
+
+
+## Quick start
+
+1. Connect the projector and press **Win + P**, then choose **Extend** so it becomes a second display.
+2. Download and run Stage Wizard. The portable exe needs no installation and no admin rights.
+3. Open **Select Display**, identify the projector, and open the output on it. The audience now sees a clean black screen, never your desktop.
+4. Add your slides, videos, text and audio as cues, group them by act, and load background music in the music deck.
+5. Select a cue to preview it privately, stage the next one, and press **Go Live (F5)** to send it to the projector.
+6. During the show: **F6/F7** previous and next cue, **F8** freezes the projector image while you fix something, **F9** blacks it out instantly.
 
 
 ## Features
@@ -111,13 +127,17 @@ One portable exe file. No installation, no admin rights, no account, works fully
 | 📦 | **Portable project archive** | Export the whole show with its media as one zip, open it on another laptop |
 | 🌐 | **Bilingual Persian and English** | Instant switch with full RTL layout, no restart |
 | 🔌 | **Offline and standalone** | No account, no cloud, no internet needed at the venue |
+| ✨ | **Transitions** | Fade, crossfade, slide, push and zoom between cues, per cue or as a project default |
+| 💾 | **Autosave and crash recovery** | Unsaved work is snapshotted automatically and offered for restore after a crash |
+| ⚙️ | **Settings that stick** | Language, theme and preferences survive relaunches; opening a project never changes your language |
+| 🔄 | **In-app updates** | Checks GitHub releases, downloads and installs the new version from inside the app |
 
 
 ## Keyboard shortcuts
 
 | Key | Action |
 | :--- | :--- |
-| **F5** | Go Live with the selected cue |
+| **F5** | Go Live with the staged cue (or the previewed cue if none is staged) |
 | **F6** | Previous cue |
 | **F7** | Next cue |
 | **F8** | Output Hold, freeze the projector image |
@@ -203,6 +223,24 @@ npm run dist:portable
 The portable executable is written to `dist/StageWizard-Portable-1.0.0.exe`. Built with Electron, React and TypeScript. Tagging `v*` builds and publishes a release automatically with GitHub Actions.
 
 <p align="right"><a href="#-contents">⬆ Back to top</a></p>
+
+## Contributing
+
+Bug reports and ideas are welcome in [GitHub Issues](https://github.com/arashtabaa/StageWizard/issues). For a bug, include your Windows version, what you did, what you expected and what happened, and whether a projector or second display was connected.
+
+To work on the code:
+
+```bash
+git clone https://github.com/arashtabaa/StageWizard.git
+cd StageWizard
+npm install
+npm run dev
+npm run typecheck
+npm run test
+```
+
+Keep changes focused, add or update tests for logic you touch, and make sure typecheck, tests and `npm run build` pass before opening a pull request. UI text lives in `src/shared/locales/en.json` and `src/shared/locales/fa.json`; keep both files in sync.
+
 
 ## Star history
 

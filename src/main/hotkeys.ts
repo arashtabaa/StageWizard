@@ -31,7 +31,7 @@ export function registerGlobalHotkeys(targetWindow?: BrowserWindow | null): bool
   for (const def of SHORTCUT_DEFINITIONS) {
     try {
       const registered = globalShortcut.register(def.accelerator, () => {
-        const win = targetWindow || getOperatorWindow();
+        const win = getOperatorWindow() || (targetWindow && !targetWindow.isDestroyed() ? targetWindow : null);
         if (win && !win.isDestroyed()) {
           win.webContents.send(def.channel);
         }
@@ -47,7 +47,7 @@ export function registerGlobalHotkeys(targetWindow?: BrowserWindow | null): bool
     }
   }
 
-  areHotkeysRegistered = true;
+  areHotkeysRegistered = allSuccess;
   return allSuccess;
 }
 

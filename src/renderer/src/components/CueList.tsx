@@ -654,7 +654,7 @@ export const CueList: React.FC<CueListProps> = ({ onEditCue, sidebarWidth = 340 
             <span style={{ fontSize: 12 }}>{t('cueList.noCues')}</span>
           </div>
         ) : groups.length === 0 ? (
-          filteredCues.map((cue, index) => renderCueItem(cue, index))
+          filteredCues.map((cue) => renderCueItem(cue, cues.findIndex((c) => c.id === cue.id)))
         ) : (
           <div>
             {/* Ungrouped Cues */}

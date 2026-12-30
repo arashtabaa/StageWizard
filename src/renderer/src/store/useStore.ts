@@ -1,7 +1,7 @@
 // src/renderer/src/store/useStore.ts — Main application state (Zustand)
 import { create } from 'zustand';
 import { v4 as uuid } from 'uuid';
-import { DEFAULT_SETTINGS } from '@shared/types';
+import { DEFAULT_SETTINGS, mergeProjectSettings, sanitizeSettings } from '@shared/types';
 import type {
   Cue,
   CueType,
@@ -34,6 +34,7 @@ export interface AppState {
   // Project
   projectPath: string | null;
   projectName: string;
+  projectCreatedAt: string | null;
   modified: boolean;
   groups: CueGroup[];
   cues: Cue[];
@@ -54,7 +55,7 @@ export interface AppState {
 
   // Dirty Project Protection Dialog
   unsavedChangesDialogOpen: boolean;
-  pendingDirtyAction: 'new' | 'open' | 'exit' | null;
+  pendingDirtyAction: 'new' | 'open' | 'exit' | 'update' | null;
 
   // Output
   outputOpen: boolean;
@@ -152,11 +153,14 @@ export interface AppState {
   setProjectPath(path: string | null): void;
   setProjectName(name: string): void;
   setModified(modified: boolean): void;
-  setSettings(settings: Partial<ProjectSettings>): void;
+  setSettings(
+    settings: Partial<ProjectSettings>,
+    options?: { persistGlobal?: boolean; markModified?: boolean }
+  ): void;
   loadProject(project: ProjectFile): void;
   getProjectData(): ProjectFile;
   newProject(): void;
-  setUnsavedChangesDialogOpen(open: boolean, action?: 'new' | 'open' | 'exit' | null): void;
+  setUnsavedChangesDialogOpen(open: boolean, action?: 'new' | 'open' | 'exit' | 'update' | null): void;
 
   // UI Toggles
   toggleSidebar(): void;
@@ -188,10 +192,18 @@ function getPrevCueId(cues: Cue[], currentId: string | null): string | null {
   return cues[idx - 1].id;
 }
 
+const renumber = (cues: Cue[]): Cue[] => cues.map((c, i) => (c.number === i + 1 ? c : { ...c, number: i + 1 }));
+const validId = (cues: Cue[], id: string | null): string | null =>
+  id && cues.some((c) => c.id === id) ? id : null;
+const emptyAutoSequence = (): AutoSequenceRuntime => ({
+  running: false, paused: false, currentCueId: null, remainingSeconds: 0, intervalSeconds: 15, queue: [],
+});
+
 export const useStore = create<AppState>((set, get) => ({
   // Initial state
   projectPath: null,
   projectName: 'Untitled',
+  projectCreatedAt: null,
   modified: false,
   groups: [],
   cues: [],
@@ -242,7 +254,23 @@ export const useStore = create<AppState>((set, get) => ({
   eventStopwatchRunning: false,
 
   // Cue actions
-  setCues: (cues) => set({ cues, modified: true }),
+  setCues: (input) => {
+    const cues = renumber(input);
+    const st = get();
+    const autoQueue = st.autoSequence.queue.filter((id) => validId(cues, id));
+    const autoCurrent = validId(cues, st.autoSequence.currentCueId);
+    set({
+      cues,
+      selectedCueId: validId(cues, st.selectedCueId),
+      selectedCueIds: st.selectedCueIds.filter((id) => validId(cues, id)),
+      previewCueId: validId(cues, st.previewCueId),
+      liveCueId: validId(cues, st.liveCueId),
+      programVisualCueId: validId(cues, st.programVisualCueId),
+      stagedCueId: validId(cues, st.stagedCueId),
+      autoSequence: autoCurrent ? { ...st.autoSequence, currentCueId: autoCurrent, queue: autoQueue } : emptyAutoSequence(),
+      modified: true,
+    });
+  },
 
   addCue: (type, title, mediaPath, groupId) => {
     const { cues, settings } = get();
@@ -285,16 +313,25 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   removeCue: (id) => {
-    const { cues, selectedCueId, selectedCueIds, previewCueId } = get();
-    const filtered = cues.filter((c) => c.id !== id);
-    filtered.forEach((c, i) => {
-      c.number = i + 1;
-    });
+    const st = get();
+    if (!st.cues.some((c) => c.id === id)) return;
+    const cues = renumber(st.cues.filter((c) => c.id !== id).map((c) => ({
+      ...c,
+      followAction: c.followAction?.targetCueId === id ? { ...c.followAction, targetCueId: undefined } : c.followAction,
+      audioVisualTargetId: c.audioVisualTargetId === id ? undefined : c.audioVisualTargetId,
+    })));
+    const autoCurrent = validId(cues, st.autoSequence.currentCueId);
     set({
-      cues: filtered,
-      selectedCueId: selectedCueId === id ? null : selectedCueId,
-      selectedCueIds: selectedCueIds.filter((cid) => cid !== id),
-      previewCueId: previewCueId === id ? null : previewCueId,
+      cues,
+      selectedCueId: validId(cues, st.selectedCueId),
+      selectedCueIds: st.selectedCueIds.filter((cid) => cid !== id),
+      previewCueId: validId(cues, st.previewCueId),
+      liveCueId: validId(cues, st.liveCueId),
+      programVisualCueId: validId(cues, st.programVisualCueId),
+      stagedCueId: validId(cues, st.stagedCueId),
+      autoSequence: autoCurrent
+        ? { ...st.autoSequence, queue: st.autoSequence.queue.filter((qid) => qid !== id) }
+        : emptyAutoSequence(),
       modified: true,
     });
   },
@@ -307,21 +344,23 @@ export const useStore = create<AppState>((set, get) => ({
     const dup: Cue = {
       ...original,
       id: uuid(),
-      number: cues.length + 1,
+      number: idx + 2,
       title: `${original.title} (copy)`,
+      textConfig: original.textConfig ? { ...original.textConfig } : undefined,
+      autoSequence: original.autoSequence ? { ...original.autoSequence } : undefined,
+      followAction: original.followAction ? { ...original.followAction } : undefined,
     };
     const newCues = [...cues];
     newCues.splice(idx + 1, 0, dup);
-    newCues.forEach((c, i) => {
-      c.number = i + 1;
-    });
-    set({ cues: newCues, modified: true });
+    set({ cues: renumber(newCues), modified: true });
   },
 
   updateCue: (id, updates) => {
     const { cues } = get();
+    if (!cues.some((c) => c.id === id)) return;
+    const { id: _ignoredId, ...safeUpdates } = updates;
     set({
-      cues: cues.map((c) => (c.id === id ? { ...c, ...updates } : c)),
+      cues: cues.map((c) => (c.id === id ? { ...c, ...safeUpdates } : c)),
       modified: true,
     });
   },
@@ -334,45 +373,38 @@ export const useStore = create<AppState>((set, get) => ({
     if (newIdx < 0 || newIdx >= cues.length) return;
     const newCues = [...cues];
     [newCues[idx], newCues[newIdx]] = [newCues[newIdx], newCues[idx]];
-    newCues.forEach((c, i) => {
-      c.number = i + 1;
-    });
-    set({ cues: newCues, modified: true });
+    set({ cues: renumber(newCues), modified: true });
   },
 
   reorderCues: (fromIndex, toIndex) => {
     const { cues } = get();
+    if (!Number.isInteger(fromIndex) || !Number.isInteger(toIndex)) return;
+    if (fromIndex < 0 || fromIndex >= cues.length || toIndex < 0 || toIndex >= cues.length) return;
+    if (fromIndex === toIndex) return;
     const newCues = [...cues];
     const [moved] = newCues.splice(fromIndex, 1);
     newCues.splice(toIndex, 0, moved);
-    newCues.forEach((c, i) => {
-      c.number = i + 1;
-    });
-    set({ cues: newCues, modified: true });
+    set({ cues: renumber(newCues), modified: true });
   },
 
   selectCue: (id) => {
-    set({
-      selectedCueId: id,
-      previewCueId: id,
-    });
+    const valid = id === null ? null : validId(get().cues, id);
+    if (id !== null && !valid) return;
+    set({ selectedCueId: valid, previewCueId: valid });
   },
 
   toggleCueSelection: (id, multi) => {
-    const { selectedCueIds } = get();
+    const { cues, selectedCueIds } = get();
+    if (!validId(cues, id)) return;
     if (!multi) {
-      set({
-        selectedCueIds: id ? [id] : [],
-      });
+      set({ selectedCueIds: [id], selectedCueId: id, previewCueId: id });
       return;
     }
     const alreadySelected = selectedCueIds.includes(id);
     const updated = alreadySelected
       ? selectedCueIds.filter((cid) => cid !== id)
       : [...selectedCueIds, id];
-    set({
-      selectedCueIds: updated,
-    });
+    set({ selectedCueIds: updated, selectedCueId: id, previewCueId: id });
   },
 
   selectCueRange: (targetCueId: string) => {
@@ -403,21 +435,16 @@ export const useStore = create<AppState>((set, get) => ({
     const end = Math.max(anchorIndex, targetIndex);
     const rangeIds = cues.slice(start, end + 1).map((c) => c.id);
 
-    const merged = Array.from(new Set([...selectedCueIds, ...rangeIds]));
     set({
-      selectedCueIds: merged,
-      selectedCueId: targetCueId,
+      selectedCueIds: rangeIds,
+      selectedCueId: anchorId,
       previewCueId: targetCueId,
     });
   },
 
   selectAllCues: () => {
     const { cues } = get();
-    set({
-      selectedCueIds: cues.map((c) => c.id),
-      selectedCueId: cues.length > 0 ? cues[0].id : null,
-      previewCueId: cues.length > 0 ? cues[0].id : null,
-    });
+    set({ selectedCueIds: cues.map((c) => c.id) });
   },
 
   clearCueSelection: () => {
@@ -426,7 +453,7 @@ export const useStore = create<AppState>((set, get) => ({
     });
   },
 
-  previewCue: (id) => set({ previewCueId: id }),
+  previewCue: (id) => set({ previewCueId: id === null ? null : validId(get().cues, id) }),
 
   // Group actions
   addGroup: (name, color) => {
@@ -442,33 +469,37 @@ export const useStore = create<AppState>((set, get) => ({
 
   updateGroup: (id, updates) => {
     const { groups } = get();
+    if (!groups.some((g) => g.id === id)) return;
+    const { id: _ignoredId, ...safeUpdates } = updates;
     set({
-      groups: groups.map((g) => (g.id === id ? { ...g, ...updates } : g)),
+      groups: groups.map((g) => (g.id === id ? { ...g, ...safeUpdates } : g)),
       modified: true,
     });
   },
 
   removeGroup: (id, deleteContainedCues = false) => {
-    const { groups, cues, liveCueId, previewCueId, selectedCueId, selectedCueIds } = get();
+    const st = get();
+    if (!st.groups.some((g) => g.id === id)) return;
     if (deleteContainedCues) {
-      const remainingCues = cues.filter((c) => c.groupId !== id);
+      const cues = renumber(st.cues.filter((c) => c.groupId !== id));
+      const autoCurrent = validId(cues, st.autoSequence.currentCueId);
       set({
-        groups: groups.filter((g) => g.id !== id),
-        cues: remainingCues,
-        liveCueId: remainingCues.some((c) => c.id === liveCueId) ? liveCueId : null,
-        previewCueId: remainingCues.some((c) => c.id === previewCueId) ? previewCueId : null,
-        selectedCueId: remainingCues.some((c) => c.id === selectedCueId) ? selectedCueId : null,
-        selectedCueIds: selectedCueIds.filter((cid) => remainingCues.some((c) => c.id === cid)),
+        groups: st.groups.filter((g) => g.id !== id),
+        cues,
+        liveCueId: validId(cues, st.liveCueId),
+        programVisualCueId: validId(cues, st.programVisualCueId),
+        stagedCueId: validId(cues, st.stagedCueId),
+        previewCueId: validId(cues, st.previewCueId),
+        selectedCueId: validId(cues, st.selectedCueId),
+        selectedCueIds: st.selectedCueIds.filter((cid) => validId(cues, cid)),
+        autoSequence: autoCurrent
+          ? { ...st.autoSequence, queue: st.autoSequence.queue.filter((qid) => validId(cues, qid)) }
+          : emptyAutoSequence(),
         modified: true,
       });
     } else {
-      // Ungroup cues in this group
-      const updatedCues = cues.map((c) => (c.groupId === id ? { ...c, groupId: undefined } : c));
-      set({
-        groups: groups.filter((g) => g.id !== id),
-        cues: updatedCues,
-        modified: true,
-      });
+      const updatedCues = st.cues.map((c) => (c.groupId === id ? { ...c, groupId: undefined } : c));
+      set({ groups: st.groups.filter((g) => g.id !== id), cues: updatedCues, modified: true });
     }
   },
 
@@ -476,11 +507,13 @@ export const useStore = create<AppState>((set, get) => ({
     const { groups } = get();
     set({
       groups: groups.map((g) => (g.id === id ? { ...g, collapsed: !g.collapsed } : g)),
+      modified: groups.some((g) => g.id === id) ? true : get().modified,
     });
   },
 
   assignCuesToGroup: (cueIds, groupId) => {
-    const { cues } = get();
+    const { cues, groups } = get();
+    if (groupId !== null && !groups.some((g) => g.id === groupId)) return;
     set({
       cues: cues.map((c) =>
         cueIds.includes(c.id) ? { ...c, groupId: groupId || undefined } : c
@@ -574,10 +607,11 @@ export const useStore = create<AppState>((set, get) => ({
   // Auto-Sequence runtime engine
   startAutoSequence: (cueIds, intervalSeconds = 15) => {
     const { cues, selectedCueId } = get();
-    let sequenceList =
+    let sequenceList = (
       cueIds && cueIds.length > 0
         ? cueIds
-        : cues.filter((c) => c.autoSequence?.enabled).map((c) => c.id);
+        : cues.filter((c) => c.autoSequence?.enabled).map((c) => c.id)
+    ).filter((id, i, arr) => validId(cues, id) && arr.indexOf(id) === i);
 
     if (sequenceList.length === 0) {
       sequenceList = cues.map((c) => c.id);
@@ -598,10 +632,13 @@ export const useStore = create<AppState>((set, get) => ({
         queue: sequenceList.slice(1),
       },
       liveCueId: firstCueId,
+      programVisualCueId:
+        firstCue && firstCue.type !== 'audio' && firstCue.type !== 'bgm'
+          ? firstCueId
+          : get().programVisualCueId,
+      stagedCueId: null,
       selectedCueId: firstCueId,
       previewCueId: firstCueId,
-      frozen: false,
-      blackout: false,
     });
   },
 
@@ -630,33 +667,38 @@ export const useStore = create<AppState>((set, get) => ({
 
   skipAutoSequence: () => {
     const { autoSequence, cues } = get();
-    if (!autoSequence.running || autoSequence.queue.length === 0) {
+    const queue = autoSequence.queue.filter((id) => validId(cues, id));
+    if (!autoSequence.running || queue.length === 0) {
       get().stopAutoSequence();
       return;
     }
-    const nextId = autoSequence.queue[0];
+    const nextId = queue[0];
     const nextCue = cues.find((c) => c.id === nextId);
     const interval = nextCue?.autoSequence?.intervalSeconds || autoSequence.intervalSeconds;
-
     set({
       autoSequence: {
         ...autoSequence,
         currentCueId: nextId,
         remainingSeconds: interval,
         intervalSeconds: interval,
-        queue: autoSequence.queue.slice(1),
+        queue: queue.slice(1),
       },
       liveCueId: nextId,
+      programVisualCueId:
+        nextCue && nextCue.type !== 'audio' && nextCue.type !== 'bgm'
+          ? nextId
+          : get().programVisualCueId,
+      stagedCueId: null,
       selectedCueId: nextId,
       previewCueId: nextId,
-      frozen: false,
-      blackout: false,
     });
   },
 
   tickAutoSequence: () => {
-    const { autoSequence } = get();
-    if (!autoSequence.running || autoSequence.paused) return;
+    const { autoSequence, blackout } = get();
+    // Blackout holds the show: the countdown waits instead of advancing
+    // cues the audience cannot see.
+    if (!autoSequence.running || autoSequence.paused || blackout) return;
 
     if (autoSequence.remainingSeconds > 1) {
       set({
@@ -681,6 +723,7 @@ export const useStore = create<AppState>((set, get) => ({
 
     // AUDIO CUE BEHAVIOR: Routes audio to Program Audio bus while preserving current Visual Program
     if (targetCue.type === 'audio' || targetCue.type === 'bgm') {
+      if (!targetCue.mediaPath) return;
       // 1. Ensure track is in BGM playlist or find existing
       let trackIndex = bgm.tracks.findIndex((t) => t.path === targetCue.mediaPath);
       let nextTracks = [...bgm.tracks];
@@ -710,6 +753,9 @@ export const useStore = create<AppState>((set, get) => ({
         liveCueId: targetId,
         programVisualCueId: nextVisualCueId,
         stagedCueId: null,
+        selectedCueId: targetId,
+        previewCueId: targetId,
+        modified: nextTracks.length !== bgm.tracks.length ? true : get().modified,
         selectedCueIds: [], // Clear bulk selection after Live operation
         bgm: {
           ...bgm,
@@ -729,6 +775,8 @@ export const useStore = create<AppState>((set, get) => ({
       liveCueId: targetId,
       programVisualCueId: targetId,
       stagedCueId: null,
+      selectedCueId: targetId,
+      previewCueId: targetId,
       selectedCueIds: [], // Clear bulk selection after Live operation
       frozen: false,
       blackout: false,
@@ -736,12 +784,12 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   stageCue: (cueId) => {
-    set({ stagedCueId: cueId });
+    set({ stagedCueId: cueId === null ? null : validId(get().cues, cueId) });
   },
 
   prevCue: () => {
-    const { cues, stagedCueId, previewCueId, programVisualCueId, liveCueId } = get();
-    const refId = stagedCueId || previewCueId || programVisualCueId || liveCueId;
+    const { cues, stagedCueId, previewCueId, selectedCueId, programVisualCueId, liveCueId } = get();
+    const refId = validId(cues, stagedCueId) || validId(cues, previewCueId) || validId(cues, selectedCueId) || validId(cues, programVisualCueId) || validId(cues, liveCueId);
     const prevId = getPrevCueId(cues, refId);
     if (prevId) {
       set({ stagedCueId: prevId, selectedCueId: prevId, previewCueId: prevId });
@@ -749,8 +797,8 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   nextCue: () => {
-    const { cues, stagedCueId, previewCueId, programVisualCueId, liveCueId } = get();
-    const refId = stagedCueId || previewCueId || programVisualCueId || liveCueId;
+    const { cues, stagedCueId, previewCueId, selectedCueId, programVisualCueId, liveCueId } = get();
+    const refId = validId(cues, stagedCueId) || validId(cues, previewCueId) || validId(cues, selectedCueId) || validId(cues, programVisualCueId) || validId(cues, liveCueId);
     const nextId = getNextCueId(cues, refId);
     if (nextId) {
       set({ stagedCueId: nextId, selectedCueId: nextId, previewCueId: nextId });
@@ -763,56 +811,112 @@ export const useStore = create<AppState>((set, get) => ({
   // Output
   setOutputOpen: (open) => set({ outputOpen: open }),
   setDisplays: (displays) => set({ displays }),
-  setSelectedDisplay: (id) => set({ selectedDisplayId: id }),
+  setSelectedDisplay: (id) => {
+    set((s) => ({ selectedDisplayId: id, settings: { ...s.settings, outputDisplayId: id } }));
+    try {
+      if (typeof window !== 'undefined') window.api?.setSettings({ outputDisplayId: id });
+    } catch {
+      // Non-Electron context (tests).
+    }
+  },
 
   // BGM
-  setBGMTracks: (tracks) => set((s) => ({ bgm: { ...s.bgm, tracks } })),
+  setBGMTracks: (tracks) =>
+    set((s) => {
+      const currentId = s.bgm.tracks[s.bgm.currentIndex]?.id;
+      const idx = currentId ? tracks.findIndex((t) => t.id === currentId) : -1;
+      return {
+        bgm: {
+          ...s.bgm,
+          tracks,
+          currentIndex: idx,
+          playing: idx >= 0 ? s.bgm.playing : false,
+          elapsed: idx >= 0 ? s.bgm.elapsed : 0,
+        },
+        modified: true,
+      };
+    }),
   addBGMTrack: (track) =>
     set((s) => ({
       bgm: { ...s.bgm, tracks: [...s.bgm.tracks, track] },
       modified: true,
     })),
   removeBGMTrack: (id) =>
-    set((s) => ({
-      bgm: { ...s.bgm, tracks: s.bgm.tracks.filter((t) => t.id !== id) },
-      modified: true,
-    })),
+    set((s) => {
+      const removedIndex = s.bgm.tracks.findIndex((t) => t.id === id);
+      if (removedIndex < 0) return s;
+      const tracks = s.bgm.tracks.filter((t) => t.id !== id);
+      let { currentIndex, playing, elapsed } = s.bgm;
+      if (removedIndex === currentIndex) {
+        playing = false;
+        elapsed = 0;
+        currentIndex = tracks.length === 0 ? -1 : Math.min(currentIndex, tracks.length - 1);
+      } else if (removedIndex < currentIndex) {
+        currentIndex -= 1;
+      }
+      return { bgm: { ...s.bgm, tracks, currentIndex, playing, elapsed }, modified: true };
+    }),
   reorderBGMTracks: (startIndex, endIndex) =>
     set((s) => {
+      const len = s.bgm.tracks.length;
+      if (!Number.isInteger(startIndex) || !Number.isInteger(endIndex)) return s;
+      if (startIndex < 0 || startIndex >= len || endIndex < 0 || endIndex >= len || startIndex === endIndex) return s;
+      const currentId = s.bgm.tracks[s.bgm.currentIndex]?.id;
       const result = Array.from(s.bgm.tracks);
       const [removed] = result.splice(startIndex, 1);
       result.splice(endIndex, 0, removed);
       return {
-        bgm: { ...s.bgm, tracks: result },
+        bgm: {
+          ...s.bgm,
+          tracks: result,
+          currentIndex: currentId ? result.findIndex((t) => t.id === currentId) : s.bgm.currentIndex,
+        },
         modified: true,
       };
     }),
   clearBGMTracks: () =>
     set((s) => ({
-      bgm: { ...s.bgm, tracks: [], currentIndex: -1, playing: false },
+      bgm: { ...s.bgm, tracks: [], currentIndex: -1, playing: false, elapsed: 0, remaining: 0 },
       modified: true,
     })),
   setBGMState: (state) => set((s) => ({ bgm: { ...s.bgm, ...state } })),
 
   // Project
   setProjectPath: (path) => set({ projectPath: path }),
-  setProjectName: (name) => set({ projectName: name }),
+  setProjectName: (name) => set((s) => ({ projectName: name, modified: s.projectName !== name ? true : s.modified })),
   setModified: (modified) => set({ modified }),
-  setSettings: (newSettings) =>
+  setSettings: (newSettings, options) => {
+    const clean = sanitizeSettings(newSettings);
     set((s) => ({
-      settings: { ...s.settings, ...newSettings },
-      modified: true,
-    })),
+      settings: { ...s.settings, ...clean },
+      modified: options?.markModified === false ? s.modified : true,
+    }));
+    // Every settings change is persisted globally (userData) so it survives
+    // relaunch; it is also embedded in the project file on save. Startup /
+    // project-load application passes persistGlobal: false so a project file
+    // can never overwrite the operator's global preferences.
+    if (options?.persistGlobal !== false && Object.keys(clean).length > 0) {
+      try {
+        if (typeof window !== 'undefined') window.api?.setSettings(clean);
+      } catch {
+        // Non-Electron context (tests): global persistence is unavailable.
+      }
+    }
+  },
 
-  loadProject: (project) =>
+  loadProject: (project) => {
+    // Current store settings hold the operator's global preferences (loaded
+    // at startup); project show settings apply on top, global keys win.
+    const settings = mergeProjectSettings(get().settings, project.settings);
+    const cues = renumber(Array.isArray(project.cues) ? project.cues.map((c) => ({ ...c })) : []);
     set({
-      groups: project.groups || [],
-      cues: project.cues,
+      groups: Array.isArray(project.groups) ? project.groups.map((g) => ({ ...g })) : [],
+      cues,
       bgm: {
-        tracks: project.bgmTracks,
+        tracks: Array.isArray(project.bgmTracks) ? project.bgmTracks.map((t) => ({ ...t })) : [],
         currentIndex: -1,
         playing: false,
-        volume: project.settings.defaultBGMVolume,
+        volume: settings.defaultBGMVolume ?? 0.5,
         muted: false,
         loopTrack: false,
         loopPlaylist: false,
@@ -820,27 +924,40 @@ export const useStore = create<AppState>((set, get) => ({
         elapsed: 0,
         remaining: 0,
       },
-      settings: { ...defaultSettings, ...project.settings },
+      settings,
+      selectedDisplayId: settings.outputDisplayId ?? null,
       projectName: project.name,
+      projectCreatedAt: project.createdAt || null,
       modified: false,
       liveCueId: null,
-      selectedCueId: project.cues.length > 0 ? project.cues[0].id : null,
-      selectedCueIds: project.cues.length > 0 ? [project.cues[0].id] : [],
-      previewCueId: project.cues.length > 0 ? project.cues[0].id : null,
+      programVisualCueId: null,
+      stagedCueId: null,
+      autoSequence: emptyAutoSequence(),
+      selectedCueId: cues.length > 0 ? cues[0].id : null,
+      selectedCueIds: [],
+      previewCueId: cues.length > 0 ? cues[0].id : null,
       frozen: false,
       blackout: false,
-    }),
+      preflightReport: null,
+      mediaCheckReport: null,
+    });
+  },
 
   getProjectData: () => {
-    const { cues, groups, bgm, settings, projectName } = get();
+    const { cues, groups, bgm, settings, projectName, projectCreatedAt } = get();
     return {
       version: '1.0.0',
       name: projectName,
-      groups,
-      cues,
-      bgmTracks: bgm.tracks,
-      settings,
-      createdAt: new Date().toISOString(),
+      groups: groups.map((g) => ({ ...g })),
+      cues: cues.map((c) => ({
+        ...c,
+        textConfig: c.textConfig ? { ...c.textConfig } : undefined,
+        autoSequence: c.autoSequence ? { ...c.autoSequence } : undefined,
+        followAction: c.followAction ? { ...c.followAction } : undefined,
+      })),
+      bgmTracks: bgm.tracks.map((t) => ({ ...t })),
+      settings: { ...settings },
+      createdAt: projectCreatedAt || new Date().toISOString(),
       modifiedAt: new Date().toISOString(),
     };
   },
@@ -849,6 +966,7 @@ export const useStore = create<AppState>((set, get) => ({
     set({
       projectPath: null,
       projectName: 'Untitled',
+      projectCreatedAt: null,
       modified: false,
       groups: [],
       cues: [],
@@ -856,13 +974,16 @@ export const useStore = create<AppState>((set, get) => ({
       selectedCueIds: [],
       previewCueId: null,
       liveCueId: null,
+      programVisualCueId: null,
+      stagedCueId: null,
+      autoSequence: emptyAutoSequence(),
       frozen: false,
       blackout: false,
       bgm: {
         tracks: [],
         currentIndex: -1,
         playing: false,
-        volume: 0.5,
+        volume: get().settings.defaultBGMVolume ?? 0.5,
         muted: false,
         loopTrack: false,
         loopPlaylist: false,

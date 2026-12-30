@@ -109,7 +109,8 @@ export const BGMusicDeck: React.FC = () => {
         audio.currentTime = 0;
         audio.play().catch(() => {});
       } else if (bgm.shuffle && bgm.tracks.length > 1) {
-        const nextIndex = Math.floor(Math.random() * bgm.tracks.length);
+        let nextIndex = Math.floor(Math.random() * (bgm.tracks.length - 1));
+        if (nextIndex >= bgm.currentIndex) nextIndex += 1;
         playTrack(nextIndex);
       } else if (bgm.currentIndex < bgm.tracks.length - 1) {
         playTrack(bgm.currentIndex + 1);
@@ -127,14 +128,19 @@ export const BGMusicDeck: React.FC = () => {
       });
     };
 
+    const onError = () => {
+      setBGMState({ playing: false, elapsed: 0 });
+    };
     audio.addEventListener('timeupdate', onTimeUpdate);
     audio.addEventListener('seeked', onSeeked);
     audio.addEventListener('ended', onEnded);
+    audio.addEventListener('error', onError);
 
     return () => {
       audio.removeEventListener('timeupdate', onTimeUpdate);
       audio.removeEventListener('seeked', onSeeked);
       audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('error', onError);
     };
   }, [bgm.currentIndex, bgm.tracks, bgm.loopTrack, bgm.loopPlaylist, bgm.shuffle]);
 
@@ -185,12 +191,13 @@ export const BGMusicDeck: React.FC = () => {
     if (index < 0 || index >= bgm.tracks.length) return;
     const track = bgm.tracks[index];
     if (audioRef.current) {
+      loadedTrackPathRef.current = track.path;
       audioRef.current.src = resolveMediaSource(track.path);
       audioRef.current.currentTime = 0;
-      audioRef.current.play().then(() => {
-        setBGMState({ currentIndex: index, playing: true, elapsed: 0 });
-      }).catch((err) => {
+      setBGMState({ currentIndex: index, playing: true, elapsed: 0 });
+      audioRef.current.play().catch((err) => {
         console.error('Audio playback error:', err);
+        setBGMState({ playing: false });
       });
     }
   };
@@ -242,7 +249,15 @@ export const BGMusicDeck: React.FC = () => {
       if (loadedTrackPathRef.current !== currentTrack.path) {
         loadedTrackPathRef.current = currentTrack.path;
         audioRef.current.src = resolveMediaSource(currentTrack.path);
+        if (useStore.getState().bgm.playing) {
+          audioRef.current.play().catch(() => setBGMState({ playing: false }));
+        }
       }
+    } else {
+      loadedTrackPathRef.current = null;
+      audioRef.current.pause();
+      audioRef.current.removeAttribute('src');
+      audioRef.current.load();
     }
   }, [currentTrack]);
 
@@ -380,6 +395,12 @@ export const BGMusicDeck: React.FC = () => {
 
   const handleMouseLeave = () => setHoverTime(null);
 
+  useEffect(() => {
+    return () => {
+      if (fadeInterval) clearInterval(fadeInterval);
+    };
+  }, [fadeInterval]);
+
   const handleFadeOut = () => {
     if (!audioRef.current || !bgm.playing) return;
     if (fadeInterval) clearInterval(fadeInterval);
@@ -387,7 +408,7 @@ export const BGMusicDeck: React.FC = () => {
     setIsFading(true);
     const stepMs = 50;
     const totalSteps = fadeDurationMs / stepMs;
-    const initialVol = bgm.volume;
+    const initialVol = bgm.muted ? 0 : bgm.volume;
     const volStep = initialVol / Math.max(1, totalSteps);
     let currentVol = initialVol;
 
@@ -424,7 +445,7 @@ export const BGMusicDeck: React.FC = () => {
     }
 
     setIsFading(true);
-    const targetVol = bgm.volume || 0.8;
+    const targetVol = bgm.muted ? 0 : bgm.volume;
     const stepMs = 50;
     const totalSteps = fadeDurationMs / stepMs;
     const volStep = targetVol / Math.max(1, totalSteps);

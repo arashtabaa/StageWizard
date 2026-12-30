@@ -138,16 +138,17 @@ export function createOperatorWindow(): BrowserWindow {
   });
 
   // Track maximize state changes for renderer custom title bar
-  operatorWindow.on('maximize', () => {
-    operatorWindow?.webContents.send('window:maximize-change', true);
+  const opWin = operatorWindow;
+  opWin.on('maximize', () => {
+    if (!opWin.isDestroyed()) opWin.webContents.send('window:maximize-change', true);
   });
 
-  operatorWindow.on('unmaximize', () => {
-    operatorWindow?.webContents.send('window:maximize-change', false);
+  opWin.on('unmaximize', () => {
+    if (!opWin.isDestroyed()) opWin.webContents.send('window:maximize-change', false);
   });
 
-  operatorWindow.on('closed', () => {
-    operatorWindow = null;
+  opWin.on('closed', () => {
+    if (operatorWindow === opWin) operatorWindow = null;
     // When operator closes, close output window as well
     if (outputWindow && !outputWindow.isDestroyed()) {
       outputWindow.close();
@@ -196,7 +197,14 @@ export function createOutputWindow(options?: {
   displayId?: number;
   movable?: boolean;
 }): BrowserWindow {
-  isOutputMovableMode = !!options?.movable;
+  const wantMovable = !!options?.movable;
+  // Frame/skipTaskbar are creation-time only: recreate when mode changes
+  if (outputWindow && !outputWindow.isDestroyed() && isOutputMovableMode !== wantMovable) {
+    const old = outputWindow;
+    outputWindow = null;
+    old.close();
+  }
+  isOutputMovableMode = wantMovable;
 
   // Determine target display
   const allDisplays = screen.getAllDisplays();
@@ -282,25 +290,28 @@ export function createOutputWindow(options?: {
     });
   }
 
-  loadOutputContent(outputWindow);
+  const win = outputWindow;
+  loadOutputContent(win);
 
-  outputWindow.once('ready-to-show', () => {
-    if (outputWindow && !outputWindow.isDestroyed()) {
-      outputWindow.show();
-      if (!isOutputMovableMode) {
-        outputWindow.setFullScreen(true);
+  win.once('ready-to-show', () => {
+    if (!win.isDestroyed()) {
+      win.show();
+      if (outputWindow === win && !isOutputMovableMode) {
+        win.setFullScreen(true);
       }
-      notifyOutputStatus(true);
+      if (outputWindow === win) notifyOutputStatus(true);
     }
   });
 
-  outputWindow.on('closed', () => {
-    outputWindow = null;
-    isOutputMovableMode = false;
-    notifyOutputStatus(false);
+  win.on('closed', () => {
+    if (outputWindow === win) {
+      outputWindow = null;
+      isOutputMovableMode = false;
+      notifyOutputStatus(false);
+    }
   });
 
-  return outputWindow;
+  return win;
 }
 
 /**
@@ -313,12 +324,25 @@ export function openMovableOutput(): BrowserWindow {
 /**
  * Close output window safely
  */
+/** Close the output window if its display was disconnected (avoid it landing fullscreen on the operator screen). */
+export function closeOutputIfDisplayGone(displays: { bounds: { x: number; y: number; width: number; height: number } }[]): void {
+  if (!outputWindow || outputWindow.isDestroyed() || isOutputMovableMode) return;
+  const b = outputWindow.getBounds();
+  const cx = b.x + b.width / 2;
+  const cy = b.y + b.height / 2;
+  const stillVisible = displays.some(
+    (d) => cx >= d.bounds.x && cx < d.bounds.x + d.bounds.width && cy >= d.bounds.y && cy < d.bounds.y + d.bounds.height
+  );
+  if (!stillVisible) closeOutputWindow();
+}
+
 export function closeOutputWindow(): void {
-  if (outputWindow && !outputWindow.isDestroyed()) {
-    outputWindow.close();
-  }
+  const win = outputWindow;
   outputWindow = null;
   isOutputMovableMode = false;
+  if (win && !win.isDestroyed()) {
+    win.close();
+  }
   notifyOutputStatus(false);
 }
 

@@ -3,6 +3,7 @@ import { screen, BrowserWindow, Display } from 'electron';
 import { DisplayInfo } from '../shared/types';
 
 let identifyWindows: BrowserWindow[] = [];
+let identifyTimer: NodeJS.Timeout | null = null;
 let cleanupMonitoring: (() => void) | null = null;
 
 /**
@@ -182,7 +183,9 @@ export function identifyDisplays(): void {
   });
 
   // Automatically close all identification overlays after 3.5 seconds
-  setTimeout(() => {
+  if (identifyTimer) clearTimeout(identifyTimer);
+  identifyTimer = setTimeout(() => {
+    identifyTimer = null;
     closeIdentifyWindows();
   }, 3500);
 }
@@ -191,6 +194,10 @@ export function identifyDisplays(): void {
  * Close any open identify overlays
  */
 export function closeIdentifyWindows(): void {
+  if (identifyTimer) {
+    clearTimeout(identifyTimer);
+    identifyTimer = null;
+  }
   identifyWindows.forEach((win) => {
     if (!win.isDestroyed()) {
       win.close();

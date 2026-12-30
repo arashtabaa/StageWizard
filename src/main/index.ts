@@ -5,9 +5,11 @@ import * as fs from 'fs';
 import {
   createOperatorWindow,
   getOperatorWindow,
+  closeOutputIfDisplayGone,
 } from './windows';
 import { initDisplayMonitoring } from './displays';
 import { registerIpcHandlers } from './ipc-handlers';
+import { registerUpdateHandlers, scheduleAutoUpdateCheck } from './updater';
 import { registerGlobalHotkeys, unregisterGlobalHotkeys } from './hotkeys';
 import { buildAppMenu } from './menu';
 import { initTray, destroyTray } from './tray';
@@ -15,6 +17,7 @@ import {
   loadSettings,
   checkRecoveryFile,
   stopAutoSave,
+  clearRecoveryFile,
 } from './project';
 import { IPC, APP_ID } from '../shared/types';
 
@@ -114,6 +117,9 @@ if (!gotLock) {
         }
 
         const stat = fs.statSync(rawPath);
+        if (!stat.isFile()) {
+          return new Response('Not a file', { status: 404 });
+        }
         const fileSize = stat.size;
         const mimeType = getMimeType(rawPath);
         const rangeHeader = request.headers.get('range') || request.headers.get('Range');
@@ -121,8 +127,17 @@ if (!gotLock) {
         if (rangeHeader && fileSize > 0) {
           const match = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
           if (match) {
-            const start = match[1] ? parseInt(match[1], 10) : 0;
-            const end = match[2] ? Math.min(fileSize - 1, parseInt(match[2], 10)) : fileSize - 1;
+            let start: number;
+            let end: number;
+            if (!match[1] && match[2]) {
+              // Suffix range: last N bytes
+              const suffix = parseInt(match[2], 10);
+              start = Math.max(0, fileSize - suffix);
+              end = fileSize - 1;
+            } else {
+              start = match[1] ? parseInt(match[1], 10) : 0;
+              end = match[2] ? Math.min(fileSize - 1, parseInt(match[2], 10)) : fileSize - 1;
+            }
 
             if (isNaN(start) || start >= fileSize || start > end) {
               return new Response(null, {
@@ -177,6 +192,9 @@ if (!gotLock) {
 
     // 2. Setup display change listeners (connect/disconnect/resolution changes)
     initDisplayMonitoring((event, displays) => {
+      if (event === 'removed') {
+        closeOutputIfDisplayGone(displays);
+      }
       const opWin = getOperatorWindow();
       if (opWin && !opWin.isDestroyed()) {
         opWin.webContents.send(IPC.DISPLAY_CHANGED, { event, displays });
@@ -187,6 +205,7 @@ if (!gotLock) {
 
     // 3. Register centralized IPC handlers
     registerIpcHandlers();
+    registerUpdateHandlers();
 
     // 4. Create primary Operator Window
     const operatorWindow = createOperatorWindow();
@@ -196,6 +215,9 @@ if (!gotLock) {
 
     // 6. Initialize system tray with live action shortcuts
     initTray();
+
+    // 6b. Silent automatic update check (never blocks startup or shows errors)
+    scheduleAutoUpdateCheck();
 
     // 7. Register hardware global hotkeys (F5, F6, F7, F8, F9)
     registerGlobalHotkeys(operatorWindow);
@@ -270,5 +292,6 @@ if (!gotLock) {
     unregisterGlobalHotkeys();
     stopAutoSave();
     destroyTray();
+    clearRecoveryFile().catch(() => {});
   });
 }

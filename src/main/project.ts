@@ -2,7 +2,7 @@
 import { app } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
-import { ProjectFile, ProjectSettings, DEFAULT_SETTINGS, PROJECT_EXTENSION } from '../shared/types';
+import { ProjectFile, ProjectSettings, Cue, DEFAULT_SETTINGS, PROJECT_EXTENSION, LEGACY_PROJECT_EXTENSION, sanitizeSettings } from '../shared/types';
 
 import * as os from 'os';
 import { execFile } from 'child_process';
@@ -79,7 +79,9 @@ export function validateProjectData(data: unknown): data is ProjectFile {
     typeof p.name === 'string' &&
     Array.isArray(p.cues) &&
     Array.isArray(p.bgmTracks) &&
-    typeof p.settings === 'object'
+    typeof p.settings === 'object' &&
+    p.settings !== null &&
+    p.cues.every((c) => !!c && typeof c === 'object' && typeof (c as Cue).id === 'string')
   );
 }
 
@@ -91,8 +93,10 @@ export async function loadSettings(): Promise<ProjectSettings> {
     const filePath = getSettingsFilePath();
     if (fs.existsSync(filePath)) {
       const content = await fs.promises.readFile(filePath, 'utf-8');
-      const parsed = JSON.parse(content);
-      cachedSettings = { ...DEFAULT_SETTINGS, ...parsed };
+      // Corrupt JSON throws into the catch below (defaults); valid JSON with
+      // junk values is sanitized key by key.
+      const parsed: unknown = JSON.parse(content);
+      cachedSettings = { ...DEFAULT_SETTINGS, ...sanitizeSettings(parsed) };
     } else {
       cachedSettings = { ...DEFAULT_SETTINGS };
       await saveSettings(cachedSettings);
@@ -116,10 +120,13 @@ export function getSettingsSync(): ProjectSettings {
  */
 export async function saveSettings(settings: Partial<ProjectSettings>): Promise<ProjectSettings> {
   try {
-    cachedSettings = { ...cachedSettings, ...settings };
+    cachedSettings = { ...cachedSettings, ...sanitizeSettings(settings) };
     const filePath = getSettingsFilePath();
     await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
-    await fs.promises.writeFile(filePath, JSON.stringify(cachedSettings, null, 2), 'utf-8');
+    // Atomic replace so a crash mid-write cannot corrupt the settings file.
+    const tmpPath = `${filePath}.tmp`;
+    await fs.promises.writeFile(tmpPath, JSON.stringify(cachedSettings, null, 2), 'utf-8');
+    await fs.promises.rename(tmpPath, filePath);
   } catch (err) {
     console.error('Failed to save settings:', err);
   }
@@ -186,9 +193,10 @@ export async function loadProjectFile(filePath: string): Promise<ProjectFile> {
 /**
  * Save a project file (.stagecue JSON)
  */
-export async function saveProjectFile(filePath: string, data: ProjectFile): Promise<void> {
+export async function saveProjectFile(filePath: string, data: ProjectFile): Promise<string> {
   let targetPath = filePath;
-  if (!targetPath.endsWith(PROJECT_EXTENSION)) {
+  const lower = targetPath.toLowerCase();
+  if (!lower.endsWith(PROJECT_EXTENSION) && !lower.endsWith(LEGACY_PROJECT_EXTENSION)) {
     targetPath += PROJECT_EXTENSION;
   }
 
@@ -209,6 +217,7 @@ export async function saveProjectFile(filePath: string, data: ProjectFile): Prom
 
   // Clear recovery file after successful save
   await clearRecoveryFile();
+  return targetPath;
 }
 
 /**
@@ -382,28 +391,24 @@ export async function exportPortableProject(
   const projectJsonPath = path.join(tempDir, 'project.json');
   await fs.promises.writeFile(projectJsonPath, JSON.stringify(bundledProject, null, 2), 'utf-8');
 
-  // Ensure target folder exists
+  // Zip to a temp file first so a failed export never destroys a previous one
   await fs.promises.mkdir(path.dirname(targetZipPath), { recursive: true });
-  if (fs.existsSync(targetZipPath)) {
-    await fs.promises.unlink(targetZipPath);
-  }
-
-  // Zip using built-in tar or powershell fallback
+  const tempZipPath = `${targetZipPath}.tmp-${Date.now()}.zip`;
+  const psQuote = (v: string) => `'${v.replace(/'/g, "''")}'`;
   try {
-    await execFileAsync('tar', ['-a', '-cf', targetZipPath, 'project.json', 'Media'], {
-      cwd: tempDir,
-    });
-  } catch (tarErr) {
-    console.warn('tar failed, attempting powershell fallback:', tarErr);
-    const psCmd = `Compress-Archive -Path "${tempDir}\\*" -DestinationPath "${targetZipPath}" -Force`;
-    await execFileAsync('powershell', ['-NoProfile', '-Command', psCmd]);
-  }
-
-  // Clean up tempDir
-  try {
-    await fs.promises.rm(tempDir, { recursive: true, force: true });
-  } catch {
-    // ignore
+    try {
+      await execFileAsync('tar', ['-a', '-cf', tempZipPath, 'project.json', 'Media'], {
+        cwd: tempDir,
+      });
+    } catch (tarErr) {
+      console.warn('tar failed, attempting powershell fallback:', tarErr);
+      const psCmd = `Compress-Archive -Path ${psQuote(`${tempDir}\\*`)} -DestinationPath ${psQuote(tempZipPath)} -Force`;
+      await execFileAsync('powershell', ['-NoProfile', '-Command', psCmd]);
+    }
+    await fs.promises.rename(tempZipPath, targetZipPath);
+  } finally {
+    await fs.promises.rm(tempZipPath, { force: true }).catch(() => {});
+    await fs.promises.rm(tempDir, { recursive: true, force: true }).catch(() => {});
   }
 
   return true;
@@ -431,7 +436,8 @@ export async function importPortableProject(
     await execFileAsync('tar', ['-xf', zipPath, '-C', extractDir]);
   } catch (tarErr) {
     console.warn('tar extraction failed, attempting powershell fallback:', tarErr);
-    const psCmd = `Expand-Archive -Path "${zipPath}" -DestinationPath "${extractDir}" -Force`;
+    const psQuote = (v: string) => `'${v.replace(/'/g, "''")}'`;
+    const psCmd = `Expand-Archive -Path ${psQuote(zipPath)} -DestinationPath ${psQuote(extractDir)} -Force`;
     await execFileAsync('powershell', ['-NoProfile', '-Command', psCmd]);
   }
 
@@ -441,7 +447,11 @@ export async function importPortableProject(
   }
 
   const content = await fs.promises.readFile(projectJsonPath, 'utf-8');
-  const project: ProjectFile = JSON.parse(content);
+  const parsed = JSON.parse(content);
+  if (!validateProjectData(parsed)) {
+    throw new Error('Invalid Stage Wizard portable project: malformed project.json');
+  }
+  const project: ProjectFile = parsed;
 
   // Normalize relative media paths to absolute in extractDir (case-insensitive for 'media' / 'Media')
   project.cues.forEach((cue) => {
@@ -457,7 +467,8 @@ export async function importPortableProject(
   });
 
   // Save as normal project file inside extractDir
-  const normalizedProjPath = path.join(extractDir, `${project.name || 'Project'}${PROJECT_EXTENSION}`);
+  const safeName = (project.name || 'Project').replace(/[\\/:*?"<>|]/g, '_').trim() || 'Project';
+  const normalizedProjPath = path.join(extractDir, `${safeName}${PROJECT_EXTENSION}`);
   await saveProjectFile(normalizedProjPath, project);
 
   return { project, projectPath: normalizedProjPath };

@@ -97,7 +97,17 @@ export function initTray(): Tray {
     { type: 'separator' },
     {
       label: `Exit ${APP_NAME}`,
-      click: () => app.quit(),
+      click: () => {
+        const win = getOperatorWindow();
+        if (win && !win.isDestroyed()) {
+          if (win.isMinimized()) win.restore();
+          win.show();
+          win.focus();
+          win.webContents.send(IPC.MENU_ACTION, 'exit');
+        } else {
+          app.quit();
+        }
+      },
     },
   ]);
 

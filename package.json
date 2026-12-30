@@ -1,7 +1,7 @@
 {
   "name": "stage-wizard",
   "productName": "Stage Wizard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Stage Wizard - Live Event & Projector Control (Stage Core)",
   "main": "./out/main/index.js",
   "author": "Seyed Arash Tabatabaei Hakim",

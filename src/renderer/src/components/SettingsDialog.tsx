@@ -103,7 +103,6 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ onClose }) => {
                         className={`btn ${isSelected ? 'btn--primary' : ''}`}
                         onClick={() => {
                           setSettings({ theme: th });
-                          window.api?.setSettings({ ...settings, theme: th });
                         }}
                       >
                         {labels[th]}
@@ -138,7 +137,6 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ onClose }) => {
                         }}
                         onClick={() => {
                           setSettings({ accentColor: acc.id as any });
-                          window.api?.setSettings({ ...settings, accentColor: acc.id as any });
                         }}
                       >
                         <span
@@ -228,6 +226,17 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ onClose }) => {
                     onChange={(e) => setSettings({ restoreLastProject: e.target.checked })}
                   />
                   <span>{t('settings.restoreLastProject')}</span>
+                </label>
+              </div>
+
+              <div className="form-group">
+                <label className="form-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={settings.autoCheckUpdates !== false}
+                    onChange={(e) => setSettings({ autoCheckUpdates: e.target.checked })}
+                  />
+                  <span>{t('settings.autoCheckUpdates')}</span>
                 </label>
               </div>
 

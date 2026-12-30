@@ -40,7 +40,7 @@ export const TransitionLayer: React.FC<TransitionLayerProps> = ({
       timerRef.current = null;
     }
 
-    if (transition === 'fade' && duration > 0) {
+    if (transition !== 'cut' && duration > 0) {
       // Begin fade transition:
       // Keep old layer as previousLayer
       setPreviousLayer(currentLayer);
@@ -58,12 +58,13 @@ export const TransitionLayer: React.FC<TransitionLayerProps> = ({
       setCurrentLayer({ key: contentKey, element: content });
     }
 
+  }, [contentKey, content, transition, duration]);
+
+  useEffect(() => {
     return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
+      if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [contentKey, transition, duration]);
+  }, []);
 
   return (
     <div className="transition-container">

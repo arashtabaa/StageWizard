@@ -14,9 +14,10 @@ import {
 
 interface AboutDialogProps {
   onClose: () => void;
+  onCheckUpdates?: () => void;
 }
 
-export const AboutDialog: React.FC<AboutDialogProps> = ({ onClose }) => {
+export const AboutDialog: React.FC<AboutDialogProps> = ({ onClose, onCheckUpdates }) => {
   const { t, isRTL } = useLocale();
   const [info, setInfo] = useState<AppInfo | null>(null);
 
@@ -80,7 +81,12 @@ export const AboutDialog: React.FC<AboutDialogProps> = ({ onClose }) => {
           </div>
         </div>
 
-        <div className="dialog__footer">
+        <div className="dialog__footer" style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          {onCheckUpdates && (
+            <button className="btn" onClick={onCheckUpdates}>
+              {t('update.checkForUpdates')}
+            </button>
+          )}
           <button className="btn btn--primary" onClick={onClose}>
             {t('dialog.ok')}
           </button>

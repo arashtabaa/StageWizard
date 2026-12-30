@@ -12,8 +12,8 @@ export const PreviewPanel: React.FC = () => {
   const previewCueId = useStore((s) => s.previewCueId);
   const selectedCueId = useStore((s) => s.selectedCueId);
 
-  const activeId = previewCueId || selectedCueId;
-  const currentCue: Cue | undefined = cues.find((c) => c.id === activeId);
+  const currentCue: Cue | undefined =
+    cues.find((c) => c.id === previewCueId) || cues.find((c) => c.id === selectedCueId);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastCueIdRef = useRef<string | null>(null);
@@ -41,11 +41,11 @@ export const PreviewPanel: React.FC = () => {
       </div>
 
       <div className="preview-panel__content">
-        <CueRenderer cue={currentCue} mode="preview" videoRef={videoRef} />
+        <CueRenderer key={currentCue?.id || 'none'} cue={currentCue} mode="preview" videoRef={videoRef} />
       </div>
 
       {currentCue && currentCue.type === 'video' && (
-        <VideoTransport videoRef={videoRef} cue={currentCue} isLive={false} />
+        <VideoTransport key={currentCue.id} videoRef={videoRef} cue={currentCue} isLive={false} />
       )}
     </section>
   );

@@ -24,7 +24,7 @@ export interface OutputApi {
   onSetTransition?: (callback: (type: TransitionType, duration?: number) => void) => () => void;
   sendReady?: () => void;
   sendVideoEnded?: () => void;
-  sendVideoTime?: (currentTime: number, duration: number) => void;
+  sendVideoTime?: (currentTime: number, duration: number, playing: boolean) => void;
 }
 
 declare global {
